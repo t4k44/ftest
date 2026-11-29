@@ -65,3 +65,29 @@ function test_run_tests_no_test_files
     assert_status 1 $code "test_*.fish が無いディレクトリはステータス1"
     assert_contains "No test_*.fish files found" "$err" "未検出メッセージが出力される"
 end
+
+function test_run_tests_syntax_error_continues
+    set -l tmpdir (mktemp -d)
+
+    # 1つ目: 構文エラー（if の閉じ忘れ）
+    printf '%s\n' \
+        'function test_syntax_ng' \
+        '    if test 1 -eq 1' \
+        '        echo "no end"' \
+        'end' > "$tmpdir/test_01_broken.fish"
+
+    # 2つ目: 正常なテスト
+    printf '%s\n' \
+        'function test_syntax_ok' \
+        '    assert_eq "yes" "yes" "後続テストも実行される"' \
+        'end' > "$tmpdir/test_02_valid.fish"
+
+    set -l out (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 1 $code "構文エラーがある場合は終了ステータス1"
+    assert_contains "構文チェック失敗" "$out" "構文エラーのFAIL表示が出る"
+    assert_contains "後続テストも実行される" "$out" "continueで後続テストも実行される"
+    assert_contains "Passed: 1, Failed: 1" "$out" "PassedとFailedがそれぞれ1になる"
+end

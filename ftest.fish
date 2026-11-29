@@ -1,4 +1,4 @@
-function run_tests --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
+function ftest --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
     set -l target (test (count $argv) -ge 1; and echo $argv[1]; or echo "./tests")
     set -l resolved (path resolve "$target")
 
@@ -74,11 +74,17 @@ function run_tests --description '指定ディレクトリ内の test_*.fish ま
     end
 
     for f in $test_files
+        echo (set_color blue)(basename $f)":"(set_color normal)
+
+        if not fish --no-execute "$f" > /dev/null 2>&1
+            _fail "構文チェック失敗: "(basename $f) "fish --no-execute でエラーが発生しました"
+            continue
+        end
+
         functions -q setup;    and functions -e setup
         functions -q teardown; and functions -e teardown
 
         source "$f"
-        echo (set_color blue)(basename $f)":"(set_color normal)
 
         set -l file_test_funcs (functions -n | string match -r '^test_\S+')
         for fn in $file_test_funcs
