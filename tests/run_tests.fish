@@ -74,13 +74,22 @@ function run_tests --description '指定ディレクトリ内の test_*.fish ま
     end
 
     for f in $test_files
+        functions -q setup;    and functions -e setup
+        functions -q teardown; and functions -e teardown
+
         source "$f"
         echo (set_color blue)(basename $f)":"(set_color normal)
-    end
 
-    set -l test_funcs (functions -n | string match -r '^test_\S+')
-    for fn in $test_funcs
-        $fn
+        set -l file_test_funcs (functions -n | string match -r '^test_\S+')
+        for fn in $file_test_funcs
+            functions -q setup; and setup
+            $fn
+            functions -q teardown; and teardown
+        end
+
+        if test (count $file_test_funcs) -gt 0
+            functions -e $file_test_funcs
+        end
     end
 
     echo "---"
@@ -89,4 +98,6 @@ function run_tests --description '指定ディレクトリ内の test_*.fish ま
     if test $fail_count -gt 0
         return 1
     end
+
+    functions -e _pass _fail assert_eq assert_status assert_contains assert_empty assert_not_empty
 end
