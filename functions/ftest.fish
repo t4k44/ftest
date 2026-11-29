@@ -1,6 +1,6 @@
 function ftest --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
+    set -l scrname "ftest"
     set -l scr_ver "0.1.1"
-    set -l scrname (basename -s .fish (status -f))
 
     argparse -n $scrname 'h/help' 'V/version' 'abort' -- $argv
     or return 1
