@@ -6,7 +6,7 @@ function test_run_tests_single_file
         '    assert_eq "ok" "ok" "単体ファイル実行"' \
         'end' > "$target_file"
 
-    set -l out (command fish -c "run_tests '$target_file'" 2>&1 | string collect)
+    set -l out (command fish -c "ftest '$target_file'" 2>&1 | string collect)
     set -l code $pipestatus[1]
     rm -rf "$tmpdir"
 
@@ -23,7 +23,7 @@ function test_run_tests_all_pass
         '    assert_status 0 0 "ステータス一致"' \
         'end' > "$tmpdir/test_dummy.fish"
 
-    set -l out (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l out (command fish -c "ftest '$tmpdir'" 2>&1 | string collect)
     set -l code $pipestatus[1]
     rm -rf "$tmpdir"
 
@@ -39,7 +39,7 @@ function test_run_tests_with_failure
         '    assert_eq "expected_val" "actual_val" "不一致テスト"' \
         'end' > "$tmpdir/test_fail.fish"
 
-    set -l out (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l out (command fish -c "ftest '$tmpdir'" 2>&1 | string collect)
     set -l code $pipestatus[1]
     rm -rf "$tmpdir"
 
@@ -49,7 +49,7 @@ function test_run_tests_with_failure
 end
 
 function test_run_tests_missing_target
-    set -l err (command fish -c "run_tests '/tmp/nonexistent_test_target_99999'" 2>&1 | string collect)
+    set -l err (command fish -c "ftest '/tmp/nonexistent_test_target_99999'" 2>&1 | string collect)
     set -l code $pipestatus[1]
 
     assert_status 1 $code "存在しないパス指定時はステータス1"
@@ -58,7 +58,7 @@ end
 
 function test_run_tests_no_test_files
     set -l tmpdir (mktemp -d)
-    set -l err (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l err (command fish -c "ftest '$tmpdir'" 2>&1 | string collect)
     set -l code $pipestatus[1]
     rm -rf "$tmpdir"
 
@@ -82,7 +82,7 @@ function test_run_tests_syntax_error_continues
         '    assert_eq "yes" "yes" "後続テストも実行される"' \
         'end' > "$tmpdir/test_02_valid.fish"
 
-    set -l out (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l out (command fish -c "ftest '$tmpdir'" 2>&1 | string collect)
     set -l code $pipestatus[1]
     rm -rf "$tmpdir"
 
@@ -90,4 +90,20 @@ function test_run_tests_syntax_error_continues
     assert_contains "構文チェック失敗" "$out" "構文エラーのFAIL表示が出る"
     assert_contains "後続テストも実行される" "$out" "continueで後続テストも実行される"
     assert_contains "Passed: 1, Failed: 1" "$out" "PassedとFailedがそれぞれ1になる"
+end
+
+function test_run_tests_help
+    set -l out (command fish -c "ftest --help" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 0 $code "--help は終了ステータス0を返す"
+    assert_contains "Usage: ftest" "$out" "--help で Usage が表示される"
+end
+
+function test_run_tests_version
+    set -l out (command fish -c "ftest --version" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 0 $code "--version は終了ステータス0を返す"
+    assert_contains "ftest" "$out" "--version でバージョン文字列が表示される"
 end

@@ -1,4 +1,27 @@
 function ftest --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
+    set -l scr_ver "0.1.0"
+    set -l scrname (basename -s .fish (status -f))
+
+    argparse -n $scrname 'h/help' 'v/version' -- $argv
+    or return 1
+
+    if set -q _flag_help
+        echo "Usage: $scrname [-h|--help] [-v|--version] [target]"
+        echo ""
+        echo "Options:"
+        echo "  -h, --help     このヘルプを表示します"
+        echo "  -v, --version  バージョンを表示します"
+        echo ""
+        echo "Arguments:"
+        echo "  target         テストディレクトリ（デフォルト: ./tests）または単一の .fish ファイル"
+        return 0
+    end
+
+    if set -q _flag_version
+        echo "$scrname: $scr_ver"
+        return 0
+    end
+
     set -l target (test (count $argv) -ge 1; and echo $argv[1]; or echo "./tests")
     set -l resolved (path resolve "$target")
 
