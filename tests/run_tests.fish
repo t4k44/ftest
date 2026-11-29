@@ -15,11 +15,12 @@ function run_tests --description '指定ディレクトリ内の test_*.fish を
         echo (set_color green)"  PASS"(set_color normal) " $label"
     end
 
-    function _fail --argument-names label detail
+    function _fail --argument-names label
+        set -l detail $argv[2..-1]
         set -g fail_count (math $fail_count + 1)
         echo (set_color red)"  FAIL"(set_color normal) " $label" >&2
-        if test -n "$detail"
-            printf "%s\n" "$detail" | sed 's/^/    /' >&2
+        for line in $detail
+            echo "    $line" >&2
         end
     end
 
@@ -27,7 +28,7 @@ function run_tests --description '指定ディレクトリ内の test_*.fish を
         if test "$expected" = "$actual"
             _pass "$label"
         else
-            _fail "$label" (printf "expected: %s\nactual  : %s" "$expected" "$actual")
+            _fail "$label" "expected: $expected" "actual  : $actual"
         end
     end
 
@@ -35,7 +36,7 @@ function run_tests --description '指定ディレクトリ内の test_*.fish を
         if test "$expected_code" -eq "$actual_code"
             _pass "$label"
         else
-            _fail "$label" (printf "expected status: %s\nactual status  : %s" "$expected_code" "$actual_code")
+            _fail "$label" "expected status: $expected_code" "actual status  : $actual_code"
         end
     end
 
@@ -43,7 +44,7 @@ function run_tests --description '指定ディレクトリ内の test_*.fish を
         if string match -q -- "*$needle*" "$haystack"
             _pass "$label"
         else
-            _fail "$label" (printf "expected substring: %s\nin actual         : %s" "$needle" "$haystack")
+            _fail "$label" "expected substring: $needle" "in actual         : $haystack"
         end
     end
 
@@ -51,7 +52,7 @@ function run_tests --description '指定ディレクトリ内の test_*.fish を
         if test -z "$actual"
             _pass "$label"
         else
-            _fail "$label" (printf "expected empty, but got: %s" "$actual")
+            _fail "$label" "expected empty, but got: $actual"
         end
     end
 

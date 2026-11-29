@@ -13,7 +13,7 @@ function test_extract_error_messages
 
     assert_not_empty "$actual" "正常系: 抽出結果が空でない"
     assert_contains "disk full" "$actual" "正常系: disk full が含まれる"
-    assert_eq (printf 'disk full\ntimeout') "$actual" "正常系: 全件一致"
+    assert_eq "disk full timeout" "$actual" "正常系: 全件一致"
 end
 
 function test_missing_args

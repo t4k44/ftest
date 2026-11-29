@@ -1,4 +1,4 @@
-# functions/extract_json_field.fish
+#!/bin/env fish
 function extract_json_field --description "rgで絞り込んだJSON行から指定フィールドを抽出する"
     if test (count $argv) -lt 2
         echo "Usage: extract_json_field <pattern> <jq_filter> [file]" >&2
