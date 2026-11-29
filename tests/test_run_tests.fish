@@ -197,3 +197,33 @@ function test_run_tests_help_mentions_abort
     set -l out (command fish -c "ftest --help" 2>&1 | string collect)
     assert_contains "--abort" "$out" "--help に --abort が載っている"
 end
+
+function test_run_tests_multiple_directories
+    set -l tmpdir (mktemp -d)
+    mkdir -p "$tmpdir/dir1" "$tmpdir/dir2"
+    printf '%s\n' 'function test_d1' '    assert_eq 1 1 "dir1のテスト"' 'end' > "$tmpdir/dir1/test_1.fish"
+    printf '%s\n' 'function test_d2' '    assert_eq 2 2 "dir2のテスト"' 'end' > "$tmpdir/dir2/test_2.fish"
+
+    set -l out (command fish -c "ftest '$tmpdir/dir1' '$tmpdir/dir2'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 0 $code "複数ディレクトリ指定は終了ステータス0"
+    assert_contains "dir1のテスト" "$out" "1つ目のディレクトリのテストが実行される"
+    assert_contains "dir2のテスト" "$out" "2つ目のディレクトリのテストが実行される"
+    assert_contains "Passed: 2, Failed: 0" "$out" "複数ディレクトリの結果が合算される"
+end
+
+function test_run_tests_mixed_valid_and_missing_targets
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_valid' '    assert_eq 1 1 "実行されないはず"' 'end' > "$tmpdir/test_valid.fish"
+
+    set -l out (command fish -c "ftest '$tmpdir/test_valid.fish' '/tmp/nonexistent_mixed_99999'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 1 $code "存在しないターゲットが混在すると終了ステータス1"
+    assert_contains "Test target not found:" "$out" "未検出エラーが表示される"
+    set -l matched (string match -r '実行されないはず' -- "$out" | string collect)
+    assert_eq "" "$matched" "ターゲット検証で早期終了し、有効なファイルも実行されない"
+end
