@@ -2,7 +2,7 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
     set -l scr_ver "0.1.0"
     set -l scrname (basename -s .fish (status -f))
 
-    argparse -n $scrname 'h/help' 'v/version' -- $argv
+    argparse -n $scrname 'h/help' 'V/version' -- $argv
     or return 1
 
     if set -q _flag_help
