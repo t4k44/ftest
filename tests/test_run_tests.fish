@@ -109,11 +109,11 @@ function test_run_tests_version
 end
 
 function test_run_tests_short_version_flag
-    set -l out (command fish -c "ftest -v" 2>&1 | string collect)
+    set -l out (command fish -c "ftest -V" 2>&1 | string collect)
     set -l code $pipestatus[1]
 
-    assert_status 0 $code "-v は終了ステータス0を返す"
-    assert_contains "ftest:" "$out" "-v でバージョン文字列が表示される"
+    assert_status 0 $code "-V は終了ステータス0を返す"
+    assert_contains "ftest:" "$out" "-V でバージョン文字列が表示される"
 end
 
 function test_run_tests_multiple_targets
@@ -147,4 +147,53 @@ function test_assert_contains_is_literal
     rm -rf "$tmpdir"
 
     assert_contains "Passed: 0, Failed: 1" "$out" "a*c は abc にマッチしない"
+end
+
+function test_bin_ftest_exit_codes
+    set -l bin (path resolve (status dirname)/../bin/ftest)
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_ok' '    assert_eq a a "OK"' 'end' > "$tmpdir/test_ok.fish"
+    printf '%s\n' 'function test_ng' '    assert_eq a b "NG"' 'end' > "$tmpdir/test_ng.fish"
+
+    $bin "$tmpdir/test_ok.fish" >/dev/null 2>&1
+    set -l ok_code $status
+    $bin "$tmpdir/test_ng.fish" >/dev/null 2>&1
+    set -l ng_code $status
+    rm -rf "$tmpdir"
+
+    assert_status 0 $ok_code "bin/ftest は成功時に0を返す"
+    assert_status 1 $ng_code "bin/ftest は失敗時に1を返す"
+end
+
+function test_run_tests_zero_assertions_fails
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_no_assert' '    echo hello > /dev/null' 'end' > "$tmpdir/test_none.fish"
+
+    set -l out (command fish -c "ftest '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 1 $code "アサーション0件のテストは終了ステータス1"
+    assert_contains "アサーションが1件も実行されませんでした" "$out" "理由が表示される"
+end
+
+function test_run_tests_abort_stops_at_first_failure
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' \
+        'function test_a_first' '    assert_eq a b "最初の失敗"' 'end' \
+        'function test_b_second' '    assert_eq c c "中断後は実行されない"' 'end' > "$tmpdir/test_abort.fish"
+    printf '%s\n' 'function test_other_file' '    assert_eq d d "別ファイルも実行されない"' 'end' > "$tmpdir/test_zzz.fish"
+
+    set -l out (command fish -c "ftest --abort '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 1 $code "--abort でも終了ステータス1"
+    assert_contains "最初の失敗" "$out" "最初のFAILは表示される"
+    assert_contains "Passed: 0, Failed: 1" "$out" "最初のFAILで中断され、集計が出る"
+end
+
+function test_run_tests_help_mentions_abort
+    set -l out (command fish -c "ftest --help" 2>&1 | string collect)
+    assert_contains "--abort" "$out" "--help に --abort が載っている"
 end

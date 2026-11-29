@@ -1,16 +1,17 @@
 function ftest --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
-    set -l scr_ver "0.1.0"
+    set -l scr_ver "0.1.1"
     set -l scrname (basename -s .fish (status -f))
 
-    argparse -n $scrname 'h/help' 'v/version' -- $argv
+    argparse -n $scrname 'h/help' 'V/version' 'abort' -- $argv
     or return 1
 
     if set -q _flag_help
-        echo "Usage: $scrname [-h|--help] [-v|--version] [target...]"
+        echo "Usage: $scrname [-h|--help] [-V|--version] [--abort] [target...]"
         echo ""
         echo "Options:"
         echo "  -h, --help     このヘルプを表示します"
-        echo "  -v, --version  バージョンを表示します"
+        echo "  -V, --version  バージョンを表示します"
+        echo "      --abort    最初の FAIL で実行を中断します（終了ステータスは 1）"
         echo ""
         echo "Arguments:"
         echo "  target         テストディレクトリ（デフォルト: ./tests）または .fish ファイル（複数指定可）"
@@ -107,6 +108,10 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
     end
 
     for f in $test_files
+        if set -q _flag_abort; and test $__ftest_fail_count -gt 0
+            break
+        end
+
         echo (set_color blue)(basename $f)":"(set_color normal)
 
         set -l syntax_err (fish --no-execute "$f" 2>&1 | string collect)
@@ -129,9 +134,19 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         end
 
         for fn in $file_test_funcs
+            if set -q _flag_abort; and test $__ftest_fail_count -gt 0
+                break
+            end
+
+            set -l asserts_before (math $__ftest_pass_count + $__ftest_fail_count)
             functions -q setup; and setup
             $fn
             functions -q teardown; and teardown
+
+            # アサーションが1件も実行されていない = 途中で異常終了した可能性がある
+            if test (math $__ftest_pass_count + $__ftest_fail_count) -eq $asserts_before
+                __ftest_fail "$fn" "アサーションが1件も実行されませんでした"
+            end
         end
 
         if test (count $file_test_funcs) -gt 0
