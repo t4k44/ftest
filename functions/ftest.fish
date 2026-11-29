@@ -2,18 +2,18 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
     set -l scr_ver "0.1.0"
     set -l scrname (basename -s .fish (status -f))
 
-    argparse -n $scrname 'h/help' 'V/version' -- $argv
+    argparse -n $scrname 'h/help' 'v/version' -- $argv
     or return 1
 
     if set -q _flag_help
-        echo "Usage: $scrname [-h|--help] [-v|--version] [target]"
+        echo "Usage: $scrname [-h|--help] [-v|--version] [target...]"
         echo ""
         echo "Options:"
         echo "  -h, --help     このヘルプを表示します"
         echo "  -v, --version  バージョンを表示します"
         echo ""
         echo "Arguments:"
-        echo "  target         テストディレクトリ（デフォルト: ./tests）または単一の .fish ファイル"
+        echo "  target         テストディレクトリ（デフォルト: ./tests）または .fish ファイル（複数指定可）"
         return 0
     end
 
@@ -22,34 +22,40 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         return 0
     end
 
-    set -l target (test (count $argv) -ge 1; and echo $argv[1]; or echo "./tests")
-    set -l resolved (path resolve "$target")
-
+    # ターゲットの検証は、ヘルパー関数を定義する前に行う（早期 return で何も残さないため）
+    set -l targets $argv
+    test (count $targets) -eq 0; and set targets ./tests
     set -l test_files
-    if test -f "$resolved"
-        set test_files "$resolved"
-    else if test -d "$resolved"
-        set test_files "$resolved"/test_*.fish
-        if test (count $test_files) -eq 0
-            echo "No test_*.fish files found in: $resolved" >&2
+
+    for target in $targets
+        set -l resolved (path resolve "$target")
+
+        if test -f "$resolved"
+            set -a test_files "$resolved"
+        else if test -d "$resolved"
+            set -l dir_tests "$resolved"/test_*.fish
+            if test (count $dir_tests) -eq 0
+                echo "No test_*.fish files found in: $resolved" >&2
+                return 1
+            end
+            set -a test_files $dir_tests
+        else
+            echo "Test target not found: $target" >&2
             return 1
         end
-    else
-        echo "Test target not found: $target" >&2
-        return 1
     end
 
-    set -g pass_count 0
-    set -g fail_count 0
+    set -g __ftest_pass_count 0
+    set -g __ftest_fail_count 0
 
-    function _pass --argument-names label
-        set -g pass_count (math $pass_count + 1)
+    function __ftest_pass --argument-names label
+        set -g __ftest_pass_count (math $__ftest_pass_count + 1)
         echo (set_color green)"  PASS"(set_color normal) " $label"
     end
 
-    function _fail --argument-names label
+    function __ftest_fail --argument-names label
         set -l detail $argv[2..-1]
-        set -g fail_count (math $fail_count + 1)
+        set -g __ftest_fail_count (math $__ftest_fail_count + 1)
         echo (set_color red)"  FAIL"(set_color normal) " $label" >&2
         for line in $detail
             echo "    $line" >&2
@@ -58,58 +64,70 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
 
     function assert_eq --argument-names expected actual label
         if test "$expected" = "$actual"
-            _pass "$label"
+            __ftest_pass "$label"
         else
-            _fail "$label" "expected: $expected" "actual  : $actual"
+            __ftest_fail "$label" "expected: $expected" "actual  : $actual"
         end
     end
 
     function assert_status --argument-names expected_code actual_code label
-        if test "$expected_code" -eq "$actual_code"
-            _pass "$label"
+        if not string match -qr -- '^-?\d+$' "$expected_code"; or not string match -qr -- '^-?\d+$' "$actual_code"
+            __ftest_fail "$label" "ステータスは整数で指定してください" "expected status: $expected_code" "actual status  : $actual_code"
+        else if test "$expected_code" -eq "$actual_code"
+            __ftest_pass "$label"
         else
-            _fail "$label" "expected status: $expected_code" "actual status  : $actual_code"
+            __ftest_fail "$label" "expected status: $expected_code" "actual status  : $actual_code"
         end
     end
 
     function assert_contains --argument-names needle haystack label
-        if string match -q -- "*$needle*" "$haystack"
-            _pass "$label"
+        # needle はリテラルとして扱う（* ? [ をグロブ解釈しない）
+        set -l pattern (string escape --style=regex -- "$needle")
+        if string match -qr -- "$pattern" "$haystack"
+            __ftest_pass "$label"
         else
-            _fail "$label" "expected substring: $needle" "in actual         : $haystack"
+            __ftest_fail "$label" "expected substring: $needle" "in actual         : $haystack"
         end
     end
 
     function assert_empty --argument-names actual label
         if test -z "$actual"
-            _pass "$label"
+            __ftest_pass "$label"
         else
-            _fail "$label" "expected empty, but got: $actual"
+            __ftest_fail "$label" "expected empty, but got: $actual"
         end
     end
 
     function assert_not_empty --argument-names actual label
         if test -n "$actual"
-            _pass "$label"
+            __ftest_pass "$label"
         else
-            _fail "$label" "expected non-empty, but got empty"
+            __ftest_fail "$label" "expected non-empty, but got empty"
         end
     end
 
     for f in $test_files
         echo (set_color blue)(basename $f)":"(set_color normal)
 
-        if not fish --no-execute "$f" > /dev/null 2>&1
-            _fail "構文チェック失敗: "(basename $f) "fish --no-execute でエラーが発生しました"
+        set -l syntax_err (fish --no-execute "$f" 2>&1 | string collect)
+        if test $pipestatus[1] -ne 0
+            __ftest_fail "構文チェック失敗: "(basename $f) "fish --no-execute でエラーが発生しました" (string split \n -- "$syntax_err")
             continue
         end
 
         functions -q setup;    and functions -e setup
         functions -q teardown; and functions -e teardown
 
+        # source 前の test_* を控え、差分（このファイルが定義したもの）だけを実行・削除する
+        set -l funcs_before (functions -n | string match -r '^test_\S+')
+
         source "$f"
 
-        set -l file_test_funcs (functions -n | string match -r '^test_\S+')
+        set -l file_test_funcs
+        for fn in (functions -n | string match -r '^test_\S+')
+            contains -- $fn $funcs_before; or set -a file_test_funcs $fn
+        end
+
         for fn in $file_test_funcs
             functions -q setup; and setup
             $fn
@@ -122,11 +140,14 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
     end
 
     echo "---"
-    echo "Passed: $pass_count, Failed: $fail_count"
+    echo "Passed: $__ftest_pass_count, Failed: $__ftest_fail_count"
 
-    if test $fail_count -gt 0
-        return 1
-    end
+    set -l rc 0
+    test $__ftest_fail_count -gt 0; and set rc 1
 
-    functions -e _pass _fail assert_eq assert_status assert_contains assert_empty assert_not_empty
+    # 成功・失敗にかかわらず後片付けする
+    functions -e setup teardown __ftest_pass __ftest_fail assert_eq assert_status assert_contains assert_empty assert_not_empty
+    set -e __ftest_pass_count __ftest_fail_count
+
+    return $rc
 end

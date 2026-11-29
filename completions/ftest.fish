@@ -1,6 +1,6 @@
 # オプション（オプション未入力時、または '-' で始まるときに出す）
 complete -c ftest -s h -l help -d 'ヘルプを表示'
-complete -c ftest -s V -l version -d 'バージョンを表示'
+complete -c ftest -s v -l version -d 'バージョンを表示'
 
 # 引数: ディレクトリと .fish ファイルだけを補完する
 # -x でデフォルトの全ファイル補完を止め、独自候補を返す
@@ -33,4 +33,4 @@ function __ftest_complete_targets
     end
 end
 
-complete -c ftest -x -n 'not __fish_seen_argument' -a '(__ftest_complete_targets)'
+complete -c ftest -x -a '(__ftest_complete_targets)'

@@ -107,3 +107,44 @@ function test_run_tests_version
     assert_status 0 $code "--version は終了ステータス0を返す"
     assert_contains "ftest" "$out" "--version でバージョン文字列が表示される"
 end
+
+function test_run_tests_short_version_flag
+    set -l out (command fish -c "ftest -v" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 0 $code "-v は終了ステータス0を返す"
+    assert_contains "ftest:" "$out" "-v でバージョン文字列が表示される"
+end
+
+function test_run_tests_multiple_targets
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_a' '    assert_eq 1 1 "A"' 'end' > "$tmpdir/test_a.fish"
+    printf '%s\n' 'function test_b' '    assert_eq 2 2 "B"' 'end' > "$tmpdir/test_b.fish"
+
+    set -l out (command fish -c "ftest '$tmpdir/test_a.fish' '$tmpdir/test_b.fish'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 0 $code "複数ファイル指定は終了ステータス0"
+    assert_contains "Passed: 2, Failed: 0" "$out" "複数ファイルの結果が合算される"
+end
+
+function test_run_tests_cleanup_after_failure
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_ng' '    assert_eq a b "NG"' 'end' > "$tmpdir/test_ng.fish"
+
+    set -l out (command fish -c "ftest '$tmpdir' >/dev/null 2>&1; functions -q assert_eq; and echo LEAK; or echo CLEAN" 2>&1 | string collect)
+    rm -rf "$tmpdir"
+
+    assert_contains "CLEAN" "$out" "失敗時もアサーション関数が残らない"
+end
+
+function test_assert_contains_is_literal
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_glob' '    assert_contains "a*c" "abc" "グロブ文字はリテラル扱い"' 'end' > "$tmpdir/test_glob.fish"
+
+    set -l out (command fish -c "ftest '$tmpdir'" 2>&1 | string collect)
+    rm -rf "$tmpdir"
+
+    assert_contains "Passed: 0, Failed: 1" "$out" "a*c は abc にマッチしない"
+end
