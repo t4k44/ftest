@@ -1,9 +1,18 @@
-function run_tests --description '指定ディレクトリ内の test_*.fish を実行する'
-    set -l test_dir (test (count $argv) -ge 1; and echo $argv[1]; or echo "./tests")
-    set -l resolved_dir (path resolve "$test_dir")
+function run_tests --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
+    set -l target (test (count $argv) -ge 1; and echo $argv[1]; or echo "./tests")
+    set -l resolved (path resolve "$target")
 
-    if not test -d "$resolved_dir"
-        echo "Test directory not found: $test_dir" >&2
+    set -l test_files
+    if test -f "$resolved"
+        set test_files "$resolved"
+    else if test -d "$resolved"
+        set test_files "$resolved"/test_*.fish
+        if test (count $test_files) -eq 0
+            echo "No test_*.fish files found in: $resolved" >&2
+            return 1
+        end
+    else
+        echo "Test target not found: $target" >&2
         return 1
     end
 
@@ -62,13 +71,6 @@ function run_tests --description '指定ディレクトリ内の test_*.fish を
         else
             _fail "$label" "expected non-empty, but got empty"
         end
-    end
-
-
-    set -l test_files "$resolved_dir"/test_*.fish
-    if test (count $test_files) -eq 0
-        echo "No test_*.fish files found in: $resolved_dir" >&2
-        return 1
     end
 
     for f in $test_files

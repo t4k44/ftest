@@ -1,0 +1,67 @@
+function test_run_tests_single_file
+    set -l tmpdir (mktemp -d)
+    set -l target_file "$tmpdir/test_one.fish"
+    printf '%s\n' \
+        'function test_only_this' \
+        '    assert_eq "ok" "ok" "単体ファイル実行"' \
+        'end' > "$target_file"
+
+    set -l out (command fish -c "run_tests '$target_file'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 0 $code "ファイル指定時は終了ステータス0"
+    assert_contains "単体ファイル実行" "$out" "指定ファイルのテスト結果が出る"
+    assert_contains "Passed: 1, Failed: 0" "$out" "集計結果がPassed: 1, Failed: 0になる"
+end
+
+function test_run_tests_all_pass
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' \
+        'function test_sample_ok' \
+        '    assert_eq "abc" "abc" "一致テスト"' \
+        '    assert_status 0 0 "ステータス一致"' \
+        'end' > "$tmpdir/test_dummy.fish"
+
+    set -l out (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 0 $code "全テスト成功時は終了ステータス0"
+    assert_contains "一致テスト" "$out" "PASS表示が出力される"
+    assert_contains "Passed: 2, Failed: 0" "$out" "集計結果がPassed: 2, Failed: 0になる"
+end
+
+function test_run_tests_with_failure
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' \
+        'function test_sample_ng' \
+        '    assert_eq "expected_val" "actual_val" "不一致テスト"' \
+        'end' > "$tmpdir/test_fail.fish"
+
+    set -l out (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 1 $code "失敗がある場合は終了ステータス1"
+    assert_contains "不一致テスト" "$out" "FAIL表示が出力される"
+    assert_contains "Passed: 0, Failed: 1" "$out" "集計結果がPassed: 0, Failed: 1になる"
+end
+
+function test_run_tests_missing_target
+    set -l err (command fish -c "run_tests '/tmp/nonexistent_test_target_99999'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 1 $code "存在しないパス指定時はステータス1"
+    assert_contains "Test target not found:" "$err" "エラーメッセージが出力される"
+end
+
+function test_run_tests_no_test_files
+    set -l tmpdir (mktemp -d)
+    set -l err (command fish -c "run_tests '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    rm -rf "$tmpdir"
+
+    assert_status 1 $code "test_*.fish が無いディレクトリはステータス1"
+    assert_contains "No test_*.fish files found" "$err" "未検出メッセージが出力される"
+end
