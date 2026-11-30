@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "equivalent": [
+    {
+      "id": "58056c6af6",
+      "target": "functions/ftest.fish",
+      "line": 29,
+      "op": "delete_statement",
+      "original": "set -l test_files",
+      "mutated": "true",
+      "reason": "set -a は関数内で宣言がなくても関数スコープなので、set -l test_files と同じ"
+    },
+    {
+      "id": "5f63d9f333",
+      "target": "functions/ftest.fish",
+      "line": 160,
+      "op": "delete_statement",
+      "original": "set -l rc 0",
+      "mutated": "true",
+      "reason": "rc が未定義でも return は直前のステータス(0)を返し、結果が同じ"
+    }
+  ]
+}
