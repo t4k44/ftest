@@ -31,8 +31,7 @@
     "./functions/*",
     "./tests/*",
     "./bin/*",
-    "./README.md",
-    "./extract_json_field.fish",
+    "./tests/fixtures/*",
   ],
   "ignore": {
     "useGitignore": true,
