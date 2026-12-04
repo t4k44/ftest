@@ -1,5 +1,5 @@
 set -l repo_root (path resolve (status dirname)/..)
-source "$repo_root/tests/fixtures/extract_json_field.fish"
+source "$repo_root/tests/helpers/extract_json_field.fish"
 
 set -g test_tmpdir ""
 set -g test_sample_file ""
