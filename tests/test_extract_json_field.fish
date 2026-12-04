@@ -19,7 +19,14 @@ end
 function test_missing_args
     set -l err (extract_json_field "only_one" 2>&1)
     set -l code $status
-    assert_status 1 $code "異常系: 引数不足でステータス1"
+    assert_status 2 $code "異常系: 引数不足でステータス2"
+    assert_contains "Usage:" "$err" "異常系: Usage メッセージが出る"
+end
+
+function test_over_args
+    set -l err (extract_json_field "one" "two" "three" "four" 2>&1)
+    set -l code $status
+    assert_status 2 $code "異常系: 引数過多でステータス2"
     assert_contains "Usage:" "$err" "異常系: Usage メッセージが出る"
 end
 
