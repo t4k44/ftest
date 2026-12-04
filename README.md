@@ -10,28 +10,20 @@ Fish シェルの関数やスクリプトを軽量かつ読みやすい出力で
 * **セッションのクリーンアップ:** テストの成功・失敗にかかわらず、実行後にテスト用関数やアサーション関数（`functions -e`）を片付け、現在のシェルセッションを汚さない設計。実行前から存在した `test_*` 関数は削除しません。
 * **タブ補完:** オプション（`-h`/`--help`、`-V`/`--version`）に加え、引数としてディレクトリと `.fish` ファイルのみを補完。
 
-## ディレクトリ構成（Fisher パッケージ例）
-
-```text
-ftest/
-├── README.md
-├── functions/
-│   └── ftest.fish
-├── completions/
-│   └── ftest.fish
-└── tests/
-    └── test_*.fish
-```
-
 ## インストール
 
-### 1. ローカルディレクトリから Fisher でインストール
+### Fisher でのインストール
 
 ```fish
-fisher install /path/to/ftest
+fisher install t4k44/ftest.git
+fisher install /path/to/ftest   # ローカルディレクトリからインストール
 ```
 
 コードを更新した際は、必要に応じて再インストールまたは `fisher update` で反映します。
+
+### 手動インストール
+
+TODO
 
 ## 使い方
 
@@ -53,6 +45,9 @@ ftest --abort
 ftest --help
 ftest --version
 ```
+
+`ftest`のテストもftestにて記述してあります。
+`git clone https://github.com/t4k44/ftest.git`したディレクトリにて、`bin/ftest tests/`とすることでテスト実行のサンプルが確認できます。
 
 ## テストの書き方
 

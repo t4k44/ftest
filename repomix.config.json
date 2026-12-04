@@ -4,7 +4,7 @@
     "maxFileSize": 52428800
   },
   "output": {
-    "filePath": "ftest.py.md",
+    "filePath": "ftest.md",
     "style": "markdown",
     "parsableStyle": false,
     "fileSummary": true,
@@ -29,15 +29,16 @@
   },
   "include": [
     "./functions/*",
-    "./tests/*",
+    "./tests/**/*",
     "./bin/*",
-    "./tests/fixtures/*",
   ],
   "ignore": {
     "useGitignore": true,
     "useDotIgnore": true,
     "useDefaultPatterns": true,
-    "customPatterns": []
+    "customPatterns": [
+    "./tests/mutate-results.json",
+    ]
   },
   "security": {
     "enableSecurityCheck": true
