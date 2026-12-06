@@ -8,7 +8,8 @@ Fish シェルの関数やスクリプトを軽量かつ読みやすい出力で
 * **ライフサイクルフック:** テスト関数ごとの `setup` / `teardown` に対応し、テストごとの環境構築や一時ファイルの後片付けを分離可能。
 * **豊富なアサーション:** `assert_eq`、`assert_status`、`assert_contains`、`assert_empty`、`assert_not_empty` を組み込みで提供。
 * **セッションのクリーンアップ:** テストの成功・失敗にかかわらず、実行後にテスト用関数やアサーション関数（`functions -e`）を片付け、現在のシェルセッションを汚さない設計。実行前から存在した `test_*` 関数は削除しません。
-* **タブ補完:** オプション（`-h`/`--help`、`-V`/`--version`）に加え、引数としてディレクトリと `.fish` ファイルのみを補完。
+* **行カバレッジ計測:** `--coverage` で、テストが実行したソースの行を計測し、ファイルごとの割合と未実行の行番号を表示。元のファイルは変更せず、作業用コピーを計装して実行します。
+* **タブ補完:** オプション（`-h`/`--help`、`-V`/`--version`、`--abort`、`--coverage`、`--cov-src`）に加え、テストターゲットとしてディレクトリと `.fish` ファイルのみを補完。`--cov-src` の値は任意のファイル・ディレクトリを補完します（`--coverage` があるときだけ候補に出ます）。
 
 ## インストール
 
@@ -23,7 +24,13 @@ fisher install /path/to/ftest   # ローカルディレクトリからインス�
 
 ### 手動インストール
 
-TODO
+```fish
+git clone https://github.com/t4k44/ftest.git
+cd ftest
+cp functions/ftest.fish ~/.config/fish/functions/
+cp functions/ftest_coverage.fish ~/.config/fish/functions/
+cp completions/ftest.fish ~/.config/fish/completions/
+```
 
 ## 使い方
 
@@ -48,6 +55,46 @@ ftest --version
 
 `ftest`のテストもftestにて記述してあります。
 `git clone https://github.com/t4k44/ftest.git`したディレクトリにて、`bin/ftest tests/`とすることでテスト実行のサンプルが確認できます。
+
+### coverage
+
+テストが実行したソースの行を計測し、ファイルごとのカバレッジと未実行の行番号を表示します。
+
+```fish
+ftest --coverage                            # functions/ と bin/ を計測(存在するもの)
+ftest --coverage --cov-src functions lib    # 計測対象を指定(ファイルかディレクトリ、複数可)
+ftest --coverage --abort tests/test_foo.fish
+```
+
+Example: ftest自身のCov
+```fish
+$ ftest --coverage
+... snip ...
+---
+Passed: 158, Failed: 0
+
+Coverage:
+  bin/ftest                           2/2  100.0%
+  functions/ftest.fish            103/111   92.8%
+    uncovered: 105, 113, 120-121, 123, 128-129, 131
+  functions/ftest_coverage.fish   145/149   97.3%
+    uncovered: 211, 238-240
+  TOTAL                           250/262   95.4%
+```
+
+仕組みと仕様:
+
+* 各ソース行の先頭に「実行された行を記録するプローブ」を前置した**作業用コピー**を作り、その中でテストを実行します。元のファイルは変更しません。
+* テストが `fish -c` で起動する子プロセス（`bin/ftest` など）の実行も記録されます。
+* `--cov-src` は `--coverage` と一緒に指定します。ディレクトリを指定した場合は、`.fish` ファイルと shebang に `fish` を含むファイルが対象です（ファイルを直接指定した場合は拡張子を問いません）。
+* 終了ステータスは通常実行と同じで、テストが失敗してもカバレッジは表示されます。`--abort` も使えます。
+* 次の行は計測対象に含めません（分母に入りません）。
+  * 空行、コメント行、`end` / `else` / `case` / `and` / `or` で始まる行
+  * 複数行にまたがる引用符やコマンド置換の内側、`\` 継続の続きの行
+  * `$status` / `$pipestatus` を読む行と、引数なしの `return` / `exit`（プローブが直前のステータスを書き換えてしまうため）
+* 作業用コピーに含まれるのは、`functions/`、`completions/`、`conf.d/`、`bin/`、`tests/`、および `--cov-src` とテストターゲットの最上位のファイル・ディレクトリです。それ以外にあるファイルを参照するテストは、コピーの中では動きません。
+* テストターゲットは、カレントディレクトリの配下に置いてください。
+* ftest 自身を計測する場合、外側で動作している ftest は計測対象外です。作業用コピーの ftest が動くのは、テストが `bin/ftest` を起動したときだけです。
 
 ## テストの書き方
 
@@ -91,7 +138,7 @@ end
 * 構文エラーのあるファイルは `FAIL` として扱い、後続ファイルの実行を続けます（`--abort` 指定時は中断）。
 * アサーションが 1 件も実行されなかった `test_*` 関数は `FAIL` になります（途中で異常終了した場合の見逃し防止）。アサーションを使わない補助関数に `test_` 接頭辞を付けないでください。
 
-## ミューテーションテスト（mutate）から使う
+## ミューテーションテスト([`mutsh`](https://github.com/t4k44/mutsh))から使う
 
 `bin/ftest` は `functions/ftest.fish` を読み込んで実行するラッパーです。fish 関数をインストールしていない環境や、`subprocess` からの呼び出しでも使えます。
 
