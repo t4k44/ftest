@@ -263,5 +263,5 @@ end
 function test_help_line_count
     set -l ftest_bin (path resolve (status dirname)/../bin/ftest)
     set -l out (command fish -c "'$ftest_bin' --help" 2>&1 | string collect)
-    assert_eq 9 (count (string split \n -- "$out")) "help は9行"
+    assert_eq 11 (count (string split \n -- "$out")) "help は11行"
 end

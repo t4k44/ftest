@@ -1,17 +1,19 @@
 function ftest --description '指定ディレクトリ内の test_*.fish または指定テストファイルを実行する'
     set -l scrname "ftest"
-    set -l scr_ver "0.1.1"
+    set -l scr_ver "0.2.0"
 
-    argparse -n $scrname 'h/help' 'V/version' 'abort' -- $argv
+    argparse -n $scrname 'h/help' 'V/version' 'abort' 'coverage' 'cov-src=+' -- $argv
     or return 1
 
     if set -q _flag_help
-        echo "Usage: $scrname [-h|--help] [-V|--version] [--abort] [target...]"
+        echo "Usage: $scrname [-h|--help] [-V|--version] [--abort] [--coverage [--cov-src PATH]...] [target...]"
         echo ""
         echo "Options:"
         echo "  -h, --help     このヘルプを表示します"
         echo "  -V, --version  バージョンを表示します"
         echo "      --abort    最初の FAIL で実行を中断します（終了ステータスは 1）"
+        echo "      --coverage 行カバレッジを計測して表示します（元のファイルは変更しません）"
+        echo "      --cov-src  計測対象のファイルまたはディレクトリ（複数指定可。デフォルト: functions bin）"
         echo ""
         echo "Arguments:"
         echo "  target         テストディレクトリ（デフォルト: ./tests）または .fish ファイル（複数指定可）"
@@ -44,6 +46,29 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
             echo "Test target not found: $target" >&2
             return 1
         end
+    end
+
+    if set -q _flag_cov_src; and not set -q _flag_coverage
+        echo "$scrname: --cov-src は --coverage と一緒に指定してください" >&2
+        return 1
+    end
+
+    # --coverage: 作業用コピーを計装し、その中でこの関数自身を通常モードで実行する
+    if set -q _flag_coverage
+        source (path resolve (status dirname)/ftest_coverage.fish)
+        or return 1
+
+        set -l cov_args --ftest-file (path resolve (status filename))
+        set -q _flag_abort; and set -a cov_args --abort
+        for src in $_flag_cov_src
+            set -a cov_args --src $src
+        end
+
+        __ftest_cov_run $cov_args -- $test_files
+        set -l cov_rc $status
+
+        functions -e __ftest_cov_run __ftest_cov_report __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish
+        return $cov_rc
     end
 
     set -g __ftest_pass_count 0
