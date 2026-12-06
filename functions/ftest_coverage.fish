@@ -227,16 +227,36 @@ function __ftest_cov_run --description 'コピーを計装してテストを実�
         set -a rel_targets $rel
     end
 
-    # 計装するファイルを集める
+    # 計装するファイルを集める（--cov-src は相対パスでも絶対パスでもよい）
     set -l files
+    set -l rel_srcs
     for s in $srcs
-        set -l p "$root/$s"
-        if test -d "$p"
-            for f in (find -L "$p" -type f | sort)
+        # ルート相対に正規化する。まず文字列として正規化し（リンク先がルート外でも
+        # リンク自体が配下にあれば対象にできる）、駄目なら実パスでも試す
+        set -l abs "$s"
+        string match -q '/*' -- "$s"; or set abs "$root/$s"
+        set abs (path normalize "$abs")
+        set -l rel (string replace -r -- $root_re '' "$abs")
+        if test "$rel" = "$abs"
+            set -l resolved (path resolve "$s")
+            set -l rel2 (string replace -r -- $root_re '' "$resolved")
+            if test "$rel2" != "$resolved"
+                set abs "$resolved"
+                set rel "$rel2"
+            end
+        end
+        if test "$rel" = "$abs"
+            echo "ftest: --cov-src はカレントディレクトリ配下を指定してください: $s" >&2
+            return 1
+        end
+        if test -d "$abs"
+            set -a rel_srcs "$rel"
+            for f in (find -L "$abs" -type f | sort)
                 __ftest_cov_is_fish "$f"; and set -a files "$f"
             end
-        else if test -f "$p"
-            set -a files "$p"
+        else if test -f "$abs"
+            set -a rel_srcs "$rel"
+            set -a files "$abs"
         else
             echo "ftest: --cov-src が見つかりません: $s" >&2
             return 1
@@ -257,7 +277,7 @@ function __ftest_cov_run --description 'コピーを計装してテストを実�
 
     # fisher のプラグイン構成（functions / completions / conf.d）と bin / tests は常にコピーする
     set -l tops functions completions conf.d bin tests
-    for p in $srcs $rel_targets
+    for p in $rel_srcs $rel_targets
         set -a tops (string split -m1 / -- "$p")[1]
     end
     for d in (printf '%s\n' $tops | sort -u)
@@ -266,6 +286,21 @@ function __ftest_cov_run --description 'コピーを計装してテストを実�
             echo "ftest: コピーに失敗しました: $d" >&2
             rm -rf "$tmp"
             return 1
+        end
+    end
+
+    # コピー内のシンボリックリンクは実体のコピーに置き換える。
+    # リンクのまま計装版を書き込むと、リンク先の元ファイルを壊してしまうため。
+    # 壊れたリンク（リンク先が存在しない）は、そのまま残す
+    for link in (find "$work" -type l)
+        set -l target (readlink -f -- "$link")
+        if test -e "$target"
+            rm -f "$link"
+            if not cp -aL "$target" "$link"
+                echo "ftest: コピーに失敗しました: $link" >&2
+                rm -rf "$tmp"
+                return 1
+            end
         end
     end
 

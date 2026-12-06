@@ -18,6 +18,24 @@
       "original": "set -l rc 0",
       "mutated": "true",
       "reason": "rc が未定義でも return は直前のステータス(0)を返し、結果が同じ"
+    },
+    {
+      "id": "109c849032",
+      "target": "functions/ftest.fish",
+      "line": 194,
+      "op": "delete_statement",
+      "original": "set -l fn_status 0",
+      "mutated": "true",
+      "reason": "setup 成功時はテスト実行の直後に必ず代入されてから参照され、setup 失敗時はガードで参照されないため、初期化の有無で結果が同じ"
+    },
+    {
+      "id": "77c0053da3",
+      "target": "functions/ftest.fish",
+      "line": 195,
+      "op": "delete_statement",
+      "original": "set -l asserts_ran 0",
+      "mutated": "true",
+      "reason": "setup 成功時はテスト実行の直後に必ず代入されてから参照され、setup 失敗時は参照されないため、初期化の有無で結果が同じ"
     }
   ]
 }

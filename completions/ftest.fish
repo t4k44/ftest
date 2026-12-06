@@ -13,7 +13,8 @@ complete -c ftest -l cov-lcov -n '__fish_seen_argument -l coverage' -r -F -d 'LC
 # 引数: ディレクトリと .fish ファイルだけを補完する
 # -x でデフォルトの全ファイル補完を止め、独自候補を返す
 function __ftest_complete_targets
-    set -l token (commandline -ct)
+    # トークンはエスケープを解いた字面として扱う（空白を含むパスでも補完できるように）
+    set -l token (commandline -ct | string unescape)
 
     # 入力済みの「最後の / まで」を接頭辞として、その中身を候補にする
     # （'tests/' のように / で終わっていても、'./te' のように ./ から始まっていても扱える）
@@ -21,18 +22,22 @@ function __ftest_complete_targets
     set -l dir "$prefix"
     test -z "$dir"; and set dir "./"
 
-    for p in "$dir"*
-        test -e "$p"; or continue
+    test -d "$dir"; or return
+
+    # 隠しファイルも含めて列挙する（グロブでは . で始まる名前が漏れる）。
+    # -H: 先頭がディレクトリへのリンクでも辿る
+    for p in (find -H "$dir" -maxdepth 1 -mindepth 1 2>/dev/null | sort)
         set -l name (basename -- "$p")
         if test -d "$p"
             # ディレクトリ候補（末尾に / を付けて辿りやすくする）
             set -l candidate "$prefix$name/"
-            if string match -q -- "$token*" "$candidate"
+            # トークンはグロブではなく前方一致で比べる（* や [ を打っても誤動作しない）
+            if test (string sub -l (string length -- "$token") -- "$candidate") = "$token"
                 printf '%s\tディレクトリ\n' "$candidate"
             end
         else if string match -q -- '*.fish' "$name"
             set -l candidate "$prefix$name"
-            if string match -q -- "$token*" "$candidate"
+            if test (string sub -l (string length -- "$token") -- "$candidate") = "$token"
                 printf '%s\tテストファイル\n' "$candidate"
             end
         end

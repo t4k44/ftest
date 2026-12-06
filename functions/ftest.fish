@@ -77,6 +77,14 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         return $cov_rc
     end
 
+    # 実行前から存在した同名関数は退避し、終了時に復元する
+    # （ftest が定義するアサーション関数や、テストファイルが使う setup / teardown に
+    #   ユーザー自身の関数があった場合に、実行後に消えてしまわないようにするため）
+    set -l managed_funcs setup teardown __ftest_pass __ftest_fail assert_eq assert_status assert_contains assert_empty assert_not_empty
+    for name in $managed_funcs
+        functions -q $name; and functions -c $name __ftest_saved_$name
+    end
+
     set -g __ftest_pass_count 0
     set -g __ftest_fail_count 0
 
@@ -154,34 +162,80 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         functions -q setup;    and functions -e setup
         functions -q teardown; and functions -e teardown
 
-        # source 前の test_* を控え、差分（このファイルが定義したもの）だけを実行・削除する
+        # source 前の test_* は、定義をコピーしてから消しておく。
+        # こうすると source 後に存在する test_* はすべてこのファイルが定義した
+        # ものになり、同名の再定義もそのまま実行対象になる。
+        # （定義テキストの比較は、fish のバージョンで `functions` の出力形式が
+        #   変わると判定が崩れるため使わない）
         set -l funcs_before (functions -n | string match -r '^test_\S+')
+        for fn in $funcs_before
+            functions -c $fn __ftest_before_$fn
+            functions -e $fn
+        end
 
         source "$f"
+        set -l source_status $status
 
-        set -l file_test_funcs
-        for fn in (functions -n | string match -r '^test_\S+')
-            contains -- $fn $funcs_before; or set -a file_test_funcs $fn
+        set -l file_test_funcs (functions -n | string match -r '^test_\S+')
+
+        if test $source_status -ne 0
+            # 読み込み自体が失敗したファイルは、途中まで定義されたテストを実行せず FAIL にする
+            __ftest_fail "読み込み失敗: "(basename $f) "source の終了ステータス: $source_status"
+        else if test (count $file_test_funcs) -eq 0
+            # test_* が1件もないファイルは、テストの書き忘れ・命名ミスとして FAIL にする
+            __ftest_fail "テストが見つかりません: "(basename $f) "test_* 関数が定義されていません"
+        else
+            for fn in $file_test_funcs
+                if set -q _flag_abort; and test $__ftest_fail_count -gt 0
+                    break
+                end
+
+                set -l setup_status 0
+                if functions -q setup
+                    setup
+                    set setup_status $status
+                end
+
+                set -l fn_status 0
+                set -l asserts_ran 0
+                if test $setup_status -ne 0
+                    __ftest_fail "$fn" "setup が異常終了しました (ステータス: $setup_status)"
+                else
+                    # アサーション数の基準は setup の後にする（setup のアサーションはテストの分に数えない）
+                    set -l asserts_before (math $__ftest_pass_count + $__ftest_fail_count)
+                    $fn
+                    set fn_status $status
+                    set asserts_ran (math $__ftest_pass_count + $__ftest_fail_count - $asserts_before)
+                end
+
+                # teardown はテストの成否にかかわらず実行し、その失敗も FAIL にする
+                set -l teardown_status 0
+                if functions -q teardown
+                    teardown
+                    set teardown_status $status
+                end
+
+                if test $setup_status -eq 0
+                    if test $fn_status -ne 0
+                        # アサーション実行後に異常終了した場合もここで拾う
+                        __ftest_fail "$fn" "テスト関数が異常終了しました (ステータス: $fn_status)"
+                    else if test $asserts_ran -eq 0
+                        __ftest_fail "$fn" "アサーションが1件も実行されませんでした"
+                    end
+                end
+                if test $teardown_status -ne 0
+                    __ftest_fail "$fn" "teardown が異常終了しました (ステータス: $teardown_status)"
+                end
+            end
         end
 
+        # このファイルが定義した test_* を片付け、退避しておいた元の test_* を戻す
         for fn in $file_test_funcs
-            if set -q _flag_abort; and test $__ftest_fail_count -gt 0
-                break
-            end
-
-            set -l asserts_before (math $__ftest_pass_count + $__ftest_fail_count)
-            functions -q setup; and setup
-            $fn
-            functions -q teardown; and teardown
-
-            # アサーションが1件も実行されていない = 途中で異常終了した可能性がある
-            if test (math $__ftest_pass_count + $__ftest_fail_count) -eq $asserts_before
-                __ftest_fail "$fn" "アサーションが1件も実行されませんでした"
-            end
+            functions -e $fn
         end
-
-        if test (count $file_test_funcs) -gt 0
-            functions -e $file_test_funcs
+        for fn in $funcs_before
+            functions -c __ftest_before_$fn $fn
+            functions -e __ftest_before_$fn
         end
     end
 
@@ -191,8 +245,14 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
     set -l rc 0
     test $__ftest_fail_count -gt 0; and set rc 1
 
-    # 成功・失敗にかかわらず後片付けする
-    functions -e setup teardown __ftest_pass __ftest_fail assert_eq assert_status assert_contains assert_empty assert_not_empty
+    # 成功・失敗にかかわらず後片付けし、退避しておいた元の関数を復元する
+    for name in $managed_funcs
+        functions -q $name; and functions -e $name
+        if functions -q __ftest_saved_$name
+            functions -c __ftest_saved_$name $name
+            functions -e __ftest_saved_$name
+        end
+    end
     set -e __ftest_pass_count __ftest_fail_count
 
     return $rc

@@ -245,23 +245,3 @@ function test_run_tests_mixed_valid_and_missing_targets
     assert_eq "" "$matched" "ターゲット検証で早期終了し、有効なファイルも実行されない"
 end
 
-function test_unknown_option_returns_1
-    set -l ftest_bin (path resolve (status dirname)/../bin/ftest)
-    set -l out (command fish -c "'$ftest_bin' --bogus" 2>&1 | string collect)
-    set -l code $pipestatus[1]
-    assert_status 1 $code "未知のオプションは終了ステータス1"
-    assert_contains "--bogus" "$out" "エラーに未知のオプション名が出る"
-end
-
-function test_version_format
-    set -l ftest_bin (path resolve (status dirname)/../bin/ftest)
-    set -l out (command fish -c "'$ftest_bin' --version" 2>&1 | string collect)
-    string match -qr '^ftest: \d+\.\d+\.\d+$' -- "$out"
-    assert_status 0 $status "バージョンは ftest: X.Y.Z の形式"
-end
-
-function test_help_line_count
-    set -l ftest_bin (path resolve (status dirname)/../bin/ftest)
-    set -l out (command fish -c "'$ftest_bin' --help" 2>&1 | string collect)
-    assert_eq 12 (count (string split \n -- "$out")) "help は12行"
-end

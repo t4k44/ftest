@@ -495,3 +495,89 @@ function test_coverage_rejects_targets_outside_cwd
     assert_status 1 $proj_code "カレントディレクトリ外のテストは終了ステータス1"
     assert_contains "カレントディレクトリ配下" "$proj_out" "配下に置くよう伝える"
 end
+
+function test_coverage_missing_coverage_file_returns_1
+    __make_project
+    mkdir -p "$tmpdir/fn"
+    cp (path resolve (status dirname)/../functions/ftest.fish) "$tmpdir/fn/ftest.fish"
+
+    set -l out (command fish -c "cd '$tmpdir/proj'; source '$tmpdir/fn/ftest.fish'; ftest --coverage --cov-src functions" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 1 $code "ftest_coverage.fish を source できなければステータス1"
+    set -l cov (string match -r 'Coverage:' -- "$out" | string collect)
+    assert_empty "$cov" "カバレッジは表示されない"
+end
+
+function test_coverage_does_not_depend_on_installed_ftest
+    __make_project
+    mkdir -p "$tmpdir/nohome"
+
+    set -l out (env HOME="$tmpdir/nohome" XDG_CONFIG_HOME="$tmpdir/nohome/.config" fish -c "cd '$tmpdir/proj'; '$ftest_bin' --coverage --cov-src functions" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 0 $code "ftest がインストールされていない環境でも --coverage が動く"
+    assert_contains "Passed: 1, Failed: 0" "$out" "作業用コピー内の ftest でテストが実行される"
+    assert_contains "functions/greet.fish" "$out" "カバレッジも表示される"
+end
+
+function test_coverage_does_not_modify_files_behind_symlinked_directory
+    mkdir -p "$tmpdir/proj/functions" "$tmpdir/proj/tests" "$tmpdir/external"
+    printf '%s\n' 'function ext' '    echo ext' 'end' >"$tmpdir/external/ext.fish"
+    ln -s "$tmpdir/external" "$tmpdir/proj/functions/linked"
+    printf '%s\n' \
+        'source (path resolve (status dirname)/../functions/linked/ext.fish)' \
+        'function test_ext' \
+        '    assert_eq ext (ext) "リンク先の関数が呼ばれる"' \
+        'end' >"$tmpdir/proj/tests/test_ext.fish"
+    set -l before (cat "$tmpdir/external/ext.fish" | string collect)
+
+    __run_in_proj --coverage --cov-src functions
+    set -l after (cat "$tmpdir/external/ext.fish" | string collect)
+
+    assert_status 0 $proj_code "リンク先ディレクトリのファイルも計測対象でテストが通る"
+    assert_contains "functions/linked/ext.fish" "$proj_out" "リンク経由のパスでカバレッジが出る"
+    assert_eq "$before" "$after" "リンク先の元ファイルは変更されない"
+    set -l leaked (string match -r 'FTEST_COV_FILE' -- "$after" | string collect)
+    assert_empty "$leaked" "リンク先の元ファイルにプローブが残らない"
+end
+
+function test_coverage_tolerates_dangling_symlink
+    __make_project
+    ln -s "$tmpdir/no_such_target" "$tmpdir/proj/functions/dangling"
+
+    __run_in_proj --coverage
+
+    assert_status 0 $proj_code "壊れたリンクがあってもカバレッジが動く"
+    assert_contains "functions/greet.fish" "$proj_out" "通常のファイルは計測される"
+end
+
+function test_coverage_cov_src_absolute_path
+    __make_project
+
+    __run_in_proj --coverage --cov-src "$tmpdir/proj/functions"
+
+    assert_status 0 $proj_code "絶対パスの --cov-src でも成功する"
+    assert_contains "functions/greet.fish" "$proj_out" "相対パスでカバレッジが出る"
+    assert_contains "4/6" "$proj_out" "計測結果も相対指定と同じ"
+end
+
+function test_coverage_cov_src_normalizes_dotdot
+    __make_project
+
+    __run_in_proj --coverage --cov-src functions/../functions
+
+    assert_status 0 $proj_code ".. を含む --cov-src でも成功する"
+    assert_contains "functions/greet.fish" "$proj_out" "正規化されてカバレッジが出る"
+end
+
+function test_coverage_rejects_cov_src_outside_cwd
+    __make_project
+    mkdir -p "$tmpdir/outside"
+    printf '%s\n' 'echo hi' >"$tmpdir/outside/x.fish"
+
+    __run_in_proj --coverage --cov-src "$tmpdir/outside"
+
+    assert_status 1 $proj_code "ルート外の --cov-src はステータス1"
+    assert_contains "カレントディレクトリ配下" "$proj_out" "配下を指定するよう伝える"
+end

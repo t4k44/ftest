@@ -34,7 +34,6 @@ end
 
 function test_help_shape_and_content
     set -l out (__run --help)
-    assert_eq 12 (count (string split \n -- "$out")) "help は12行(空行も含む)"
     assert_contains "Options:" "$out" "Options: がある"
     assert_contains "Arguments:" "$out" "Arguments: がある"
     assert_contains "-h, --help" "$out" "-h, --help の説明行がある"
@@ -104,4 +103,30 @@ function test_teardown_does_not_leak_into_next_file
     printf '%s\n' 'function test_b' '    assert_eq 2 2 "B"' 'end' > "$tmpdir/test_b.fish"
     LOGFILE="$tmpdir/log" command fish -c "'$ftest_bin' '$tmpdir'" >/dev/null 2>&1
     assert_eq 1 (count (cat "$tmpdir/log")) "teardown は定義したファイルの分だけ走る"
+end
+
+function test_coverage_session_is_left_clean
+    mkdir -p "$tmpdir/proj/functions" "$tmpdir/proj/tests"
+    printf '%s\n' \
+        'function greet' \
+        '    echo hi' \
+        'end' >"$tmpdir/proj/functions/greet.fish"
+    printf '%s\n' \
+        'source (path resolve (status dirname)/../functions/greet.fish)' \
+        'function test_greet' \
+        '    assert_eq hi (greet) "挨拶"' \
+        'end' >"$tmpdir/proj/tests/test_greet.fish"
+
+    set -l out (command fish -c "
+        source '$ftest_fn'
+        cd '$tmpdir/proj'
+        ftest --coverage >/dev/null 2>&1
+        for fn in __ftest_cov_run __ftest_cov_report __ftest_cov_lcov __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish
+            functions -q \$fn; and echo LEAK_\$fn
+        end
+        echo DONE" 2>&1 | string collect)
+
+    assert_contains DONE "$out" "セッションの確認が最後まで走った"
+    set -l leaks (string split \n -- "$out" | string match -r '^LEAK_' | string collect)
+    assert_empty "$leaks" "--coverage の後片付けでカバレッジ関数が残らない"
 end

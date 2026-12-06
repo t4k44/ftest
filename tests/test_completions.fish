@@ -126,3 +126,31 @@ function test_completion_targets_skip_files_without_fish_extension
 
     assert_eq 0 (count $out) "bin/ の中に .fish がなければ候補なし"
 end
+
+function test_completion_targets_include_hidden_files_and_dirs
+    : >"$tmpdir/.hidden.fish"
+    mkdir -p "$tmpdir/.hdir"
+
+    set -l out (__complete "ftest .h")
+
+    contains -- (printf '.hidden.fish\tテストファイル') $out
+    assert_status 0 $status "隠しファイルも候補に出す"
+    contains -- (printf '.hdir/\tディレクトリ') $out
+    assert_status 0 $status "隠しディレクトリも候補に出す"
+end
+
+function test_completion_token_is_not_treated_as_glob
+    set -l out (__complete "ftest sub/*")
+
+    assert_eq 0 (count $out) "* を打ってもグロブとして展開しない"
+end
+
+function test_completion_targets_with_space_in_path
+    mkdir -p "$tmpdir/my dir"
+    : >"$tmpdir/my dir/t.fish"
+
+    set -l out (__complete 'ftest my\ dir/')
+
+    contains -- (printf 'my dir/t.fish\tテストファイル') $out
+    assert_status 0 $status "空白を含むパスでも補完できる"
+end
