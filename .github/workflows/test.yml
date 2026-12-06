@@ -1,0 +1,26 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: テストで必要なコマンド(fish・jq・ripgrep)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish jq ripgrep
+          fish --version
+          jq --version
+          rg --version
+
+      - name: test
+        run: fish -c bin/ftest tests/
+
+      - name: coverage
+        run: fish bin/ftest --coverage tests/
