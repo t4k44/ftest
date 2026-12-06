@@ -20,7 +20,4 @@ jobs:
           rg --version
 
       - name: test
-        run: fish -c bin/ftest tests/
-
-      - name: coverage
         run: fish bin/ftest --coverage tests/
