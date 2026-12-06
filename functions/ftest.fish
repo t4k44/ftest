@@ -2,11 +2,11 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
     set -l scrname "ftest"
     set -l scr_ver "0.2.0"
 
-    argparse -n $scrname 'h/help' 'V/version' 'abort' 'coverage' 'cov-src=+' -- $argv
+    argparse -n $scrname 'h/help' 'V/version' 'abort' 'coverage' 'cov-src=+' 'cov-lcov=' -- $argv
     or return 1
 
     if set -q _flag_help
-        echo "Usage: $scrname [-h|--help] [-V|--version] [--abort] [--coverage [--cov-src PATH]...] [target...]"
+        echo "Usage: $scrname [-h|--help] [-V|--version] [--abort] [--coverage [--cov-src PATH]... [--cov-lcov FILE]] [target...]"
         echo ""
         echo "Options:"
         echo "  -h, --help     このヘルプを表示します"
@@ -14,6 +14,7 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         echo "      --abort    最初の FAIL で実行を中断します（終了ステータスは 1）"
         echo "      --coverage 行カバレッジを計測して表示します（元のファイルは変更しません）"
         echo "      --cov-src  計測対象のファイルまたはディレクトリ（複数指定可。デフォルト: functions bin）"
+        echo "      --cov-lcov カバレッジを LCOV 形式で FILE に書き出します（--coverage と併用）"
         echo ""
         echo "Arguments:"
         echo "  target         テストディレクトリ（デフォルト: ./tests）または .fish ファイル（複数指定可）"
@@ -52,6 +53,10 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         echo "$scrname: --cov-src は --coverage と一緒に指定してください" >&2
         return 1
     end
+    if set -q _flag_cov_lcov; and not set -q _flag_coverage
+        echo "$scrname: --cov-lcov は --coverage と一緒に指定してください" >&2
+        return 1
+    end
 
     # --coverage: 作業用コピーを計装し、その中でこの関数自身を通常モードで実行する
     if set -q _flag_coverage
@@ -63,11 +68,12 @@ function ftest --description '指定ディレクトリ内の test_*.fish また�
         for src in $_flag_cov_src
             set -a cov_args --src $src
         end
+        set -q _flag_cov_lcov; and set -a cov_args --lcov (path resolve "$_flag_cov_lcov")
 
         __ftest_cov_run $cov_args -- $test_files
         set -l cov_rc $status
 
-        functions -e __ftest_cov_run __ftest_cov_report __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish
+        functions -e __ftest_cov_run __ftest_cov_report __ftest_cov_lcov __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish
         return $cov_rc
     end
 

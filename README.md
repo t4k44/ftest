@@ -11,7 +11,8 @@ Fish シェルの関数やスクリプトをテストするための、軽量な
 * **豊富なアサーション:** `assert_eq`、`assert_status`、`assert_contains`、`assert_empty`、`assert_not_empty` を組み込みで提供。
 * **セッションのクリーンアップ:** テストの成功・失敗にかかわらず、実行後にテスト用関数やアサーション関数を `functions -e` で片付け、現在のシェルセッションを汚さない設計。実行前から存在した `test_*` 関数は削除しません。
 * **行カバレッジ計測:** `--coverage` で、テストが実行したソースの行を計測し、ファイルごとの割合と未実行の行番号を表示。元のファイルは変更せず、作業用コピーを計装して実行します。
-* **タブ補完:** オプション（`-h`/`--help`、`-V`/`--version`、`--abort`、`--coverage`、`--cov-src`）に加え、テストターゲットとしてディレクトリと `.fish` ファイルのみを補完。`--cov-src` の値には任意のファイル・ディレクトリが補完候補になります（`--coverage` があるときだけ候補に出ます）。
+* **行カバレッジ計測:** `--coverage` で、テストが実行したソースの行を計測し、ファイルごとの割合と未実行の行番号を表示。元のファイルは変更せず、作業用コピーを計装して実行します。`--cov-lcov` で LCOV 形式にも書き出せ、Codecov などに送れます。
+* **タブ補完:** オプション（`-h`/`--help`、`-V`/`--version`、`--abort`、`--coverage`、`--cov-src`、`--cov-lcov`）に加え、テストターゲットとしてディレクトリと `.fish` ファイルのみを補完。`--cov-src`  と `--cov-lcov` の値には任意のファイル・ディレクトリが補完候補になります（`--coverage` があるときだけ候補に出ます）。
 
 ## インストール
 
@@ -64,6 +65,7 @@ ftest 自身のテストも ftest で記述しています。
 ftest --coverage                            # functions/ と bin/ を計測(存在するもの)
 ftest --coverage --cov-src functions lib    # 計測対象を指定(ファイルかディレクトリ、複数可)
 ftest --coverage --abort tests/test_foo.fish
+ftest --coverage --cov-lcov lcov.info       # LCOV 形式でファイルへ出力
 ```
 
 例：ftest 自身のカバレッジ計測結果
@@ -75,11 +77,11 @@ Passed: 158, Failed: 0
 
 Coverage:
   bin/ftest                           2/2  100.0%
-  functions/ftest.fish            103/111   92.8%
-    uncovered: 105, 113, 120-121, 123, 128-129, 131
-  functions/ftest_coverage.fish   145/149   97.3%
-    uncovered: 211, 238-240
-  TOTAL                           250/262   95.4%
+  functions/ftest.fish            108/116   93.1%
+    uncovered: 111, 119, 126-127, 129, 134-135, 137
+  functions/ftest_coverage.fish   165/169   97.6%
+    uncovered: 239, 266-268
+  TOTAL                           275/287   95.8%
 ```
 
 仕組みと仕様:
@@ -95,6 +97,43 @@ Coverage:
 * 作業用コピーに含まれるのは、`functions/`、`completions/`、`conf.d/`、`bin/`、`tests/`、および `--cov-src` とテストターゲットの最上位のファイル・ディレクトリです。それ以外にあるファイルを参照するテストは、コピーの中では動きません。
 * テストターゲットは、カレントディレクトリの配下に置いてください。
 * ftest 自身を計測する場合、外側で動作している ftest は計測対象外です。作業用コピーの ftest が動くのは、テストが `bin/ftest` を起動したときだけです。
+
+#### LCOV 形式と Codecov
+
+`--cov-lcov FILE` で、カバレッジを [LCOV 形式](https://github.com/linux-test-project/lcov)のファイルに書き出します。`genhtml` による HTML レポートや、Codecov・Coveralls、エディタのカバレッジ表示プラグインで使えます。
+
+```fish
+$ ftest --coverage --cov-lcov lcov.info
+$ head -6 lcov.info
+TN:
+SF:bin/ftest
+DA:2,41
+DA:3,41
+LF:2
+LH:2
+```
+
+* `SF:` はカレントディレクトリからの相対パスです。リポジトリのルートで実行してください。
+* `DA:行番号,実行回数` は、計測対象にした行だけが出ます（実行されなかった行は `0`）。
+* 関数単位・分岐単位のカバレッジ（`FN` / `BRDA`）は出力しません。
+
+GitHub Actions から Codecov に送る例です。
+
+```yaml
+- uses: actions/checkout@v4
+
+- name: install dependencies
+  run: sudo apt-get update && sudo apt-get install -y fish jq ripgrep
+
+- name: test with coverage
+  run: fish bin/ftest --coverage --cov-lcov lcov.info tests/
+
+- uses: codecov/codecov-action@v5
+  if: always()
+  with:
+    files: ./lcov.info
+    token: ${{ secrets.CODECOV_TOKEN }}
+```
 
 ## テストの書き方
 

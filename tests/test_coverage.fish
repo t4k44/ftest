@@ -229,6 +229,68 @@ function test_report_with_empty_manifest
     assert_contains "計装対象の行がありません" "$out" "計装対象が無ければその旨を表示する"
 end
 
+# ---- LCOV
+function test_lcov_counts_executions_per_line
+    printf '%s\n' 'a.fish:1' 'a.fish:2' 'a.fish:3' 'b.fish:1' >"$tmpdir/manifest"
+    printf '%s\n' 'a.fish:1' 'a.fish:1' 'a.fish:3' 'b.fish:1' 'b.fish:1' 'b.fish:1' >"$tmpdir/hits"
+
+    set -l actual (__ftest_cov_lcov "$tmpdir/manifest" "$tmpdir/hits" | string collect)
+    set -l expected (printf '%s\n' \
+        TN: SF:a.fish DA:1,2 DA:2,0 DA:3,1 LF:3 LH:2 end_of_record \
+        TN: SF:b.fish DA:1,3 LF:1 LH:1 end_of_record | string collect)
+
+    assert_eq "$expected" "$actual" "行ごとの実行回数とファイルごとの LF/LH が出る"
+end
+
+function test_lcov_without_hits_file_counts_zero
+    printf '%s\n' 'a.fish:1' 'a.fish:2' >"$tmpdir/manifest"
+
+    set -l actual (__ftest_cov_lcov "$tmpdir/manifest" "$tmpdir/missing" | string collect)
+
+    assert_contains "DA:1,0" "$actual" "hits がなければ実行回数は 0"
+    assert_contains "LH:0" "$actual" "LH は 0"
+    assert_contains "LF:2" "$actual" "LF は計装した行数"
+end
+
+function test_lcov_with_empty_hits_file_counts_zero
+    printf '%s\n' 'a.fish:1' >"$tmpdir/manifest"
+    : >"$tmpdir/hits"
+
+    set -l actual (__ftest_cov_lcov "$tmpdir/manifest" "$tmpdir/hits" | string collect)
+
+    assert_contains "DA:1,0" "$actual" "hits が空でも実行回数は 0（突き合わせが崩れない）"
+end
+
+function test_lcov_treats_label_as_literal
+    printf '%s\n' 'a+b.fish:1' 'aab.fish:1' >"$tmpdir/manifest"
+    printf '%s\n' 'a+b.fish:1' 'a+b.fish:1' >"$tmpdir/hits"
+
+    set -l actual (__ftest_cov_lcov "$tmpdir/manifest" "$tmpdir/hits" | string collect)
+    set -l expected (printf '%s\n' \
+        TN: SF:a+b.fish DA:1,2 LF:1 LH:1 end_of_record \
+        TN: SF:aab.fish DA:1,0 LF:1 LH:0 end_of_record | string collect)
+
+    assert_eq "$expected" "$actual" "ラベルを正規表現として扱わない（a+b が aab に当たらない）"
+end
+
+function test_lcov_handles_spaces_in_path
+    printf '%s\n' 'my dir/x.fish:5' >"$tmpdir/manifest"
+    printf '%s\n' 'my dir/x.fish:5' 'my dir/x.fish:5' >"$tmpdir/hits"
+
+    set -l actual (__ftest_cov_lcov "$tmpdir/manifest" "$tmpdir/hits" | string collect)
+
+    assert_contains "SF:my dir/x.fish" "$actual" "空白を含むパスもそのまま出る"
+    assert_contains "DA:5,2" "$actual" "空白を含むパスでも実行回数を数えられる"
+end
+
+function test_lcov_empty_manifest_outputs_nothing
+    : >"$tmpdir/manifest"
+
+    set -l actual (__ftest_cov_lcov "$tmpdir/manifest" "$tmpdir/hits" | string collect)
+
+    assert_empty "$actual" "計装対象が無ければ何も出さない"
+end
+
 # ---- fish スクリプトの判定
 function test_is_fish_by_extension_and_shebang
     printf '%s\n' 'echo hi' >"$tmpdir/x.fish"
@@ -274,6 +336,63 @@ function test_coverage_copies_plugin_dirs_for_tests
 
     assert_status 0 $proj_code "completions/ と conf.d/ を参照するテストが通る"
     assert_contains "Passed: 2, Failed: 0" "$proj_out" "両方のアサーションが実行される"
+end
+
+function test_coverage_writes_lcov
+    __make_project
+
+    __run_in_proj --coverage --cov-src functions --cov-lcov "$tmpdir/lcov.info"
+    set -l lcov (cat "$tmpdir/lcov.info" | string collect)
+
+    assert_status 0 $proj_code "LCOV を指定しても終了ステータスは変わらない"
+    assert_contains "LCOV: $tmpdir/lcov.info" "$proj_out" "書き出し先が表示される"
+    assert_contains "SF:functions/greet.fish" "$lcov" "ソースはルートからの相対パスで出る"
+    assert_contains "DA:2,1" "$lcov" "実行された行は回数が出る"
+    assert_contains "DA:3,0" "$lcov" "実行されなかった行は 0"
+    assert_contains "LF:6" "$lcov" "計装した行数"
+    assert_contains "LH:4" "$lcov" "実行された行数"
+    assert_contains "end_of_record" "$lcov" "レコードが閉じている"
+end
+
+function test_coverage_lcov_relative_path_is_relative_to_cwd
+    __make_project
+
+    __run_in_proj --coverage --cov-src functions --cov-lcov lcov.info
+
+    assert_status 0 $proj_code "相対パスの LCOV 出力でも成功する"
+    test -f "$tmpdir/proj/lcov.info"
+    assert_status 0 $status "相対パスはカレントディレクトリ基準で書き出される"
+end
+
+function test_coverage_lcov_is_written_even_when_tests_fail
+    __make_project
+    printf '%s\n' \
+        'function test_greet_fails' \
+        '    assert_eq wrong (greet bob) "わざと失敗"' \
+        'end' >>"$tmpdir/proj/tests/test_greet.fish"
+
+    __run_in_proj --coverage --cov-src functions --cov-lcov "$tmpdir/lcov.info"
+
+    assert_status 1 $proj_code "テストが失敗したら終了ステータス1"
+    test -s "$tmpdir/lcov.info"
+    assert_status 0 $status "失敗した実行でも LCOV は書き出される"
+end
+
+function test_coverage_lcov_unwritable_path_fails
+    __make_project
+
+    __run_in_proj --coverage --cov-src functions --cov-lcov "$tmpdir/no/such/dir/lcov.info"
+
+    assert_status 1 $proj_code "書き出せなければ終了ステータス1"
+    assert_contains "LCOV を書き出せませんでした" "$proj_out" "理由が表示される"
+end
+
+function test_coverage_rejects_cov_lcov_without_coverage
+    set -l out (command fish -c "'$ftest_bin' --cov-lcov lcov.info" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+
+    assert_status 1 $code "--cov-lcov だけの指定は終了ステータス1"
+    assert_contains "--coverage と一緒に" "$out" "--coverage が必要だと伝える"
 end
 
 function test_coverage_does_not_modify_sources

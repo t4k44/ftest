@@ -34,7 +34,7 @@ end
 
 function test_help_shape_and_content
     set -l out (__run --help)
-    assert_eq 11 (count (string split \n -- "$out")) "help は11行(空行も含む)"
+    assert_eq 12 (count (string split \n -- "$out")) "help は12行(空行も含む)"
     assert_contains "Options:" "$out" "Options: がある"
     assert_contains "Arguments:" "$out" "Arguments: がある"
     assert_contains "-h, --help" "$out" "-h, --help の説明行がある"

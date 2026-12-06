@@ -48,14 +48,27 @@ function test_completion_version_short_option_is_uppercase
     assert_status 1 $status "小文字の -v は補完しない（本体の短縮形は -V）"
 end
 
-function test_completion_cov_src_requires_coverage
+function test_completion_cov_options_require_coverage
     set -l without (__complete "ftest --")
     set -l with (__complete "ftest --coverage --")
 
     string match -qr '^--cov-src\t' -- $without
     assert_status 1 $status "--coverage がなければ --cov-src は出さない"
+    string match -qr '^--cov-lcov\t' -- $without
+    assert_status 1 $status "--coverage がなければ --cov-lcov は出さない"
     string match -qr '^--cov-src\t' -- $with
     assert_status 0 $status "--coverage があれば --cov-src を出す"
+    string match -qr '^--cov-lcov\t' -- $with
+    assert_status 0 $status "--coverage があれば --cov-lcov を出す"
+end
+
+function test_completion_cov_lcov_value_completes_files
+    set -l out (__complete "ftest --coverage --cov-lcov ")
+
+    contains -- plain.txt $out
+    assert_status 0 $status "--cov-lcov の値はファイルを補完する"
+    contains -- sub/ $out
+    assert_status 0 $status "--cov-lcov の値はディレクトリも補完する"
 end
 
 # ---- --cov-src の値

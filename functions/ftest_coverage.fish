@@ -165,6 +165,34 @@ function __ftest_cov_report --description 'カバレッジのレポートを出�
     printf '  %-*s %9s %6.1f%%\n' $width TOTAL "$all_covered/$all_total" (math "$all_covered * 100 / $all_total")
 end
 
+# manifest（計装した行）と hits（実行された行。実行のたびに1行）から LCOV 形式を stdout に出す
+#   DA:<行番号>,<実行回数>  /  LF: 計装した行数  /  LH: 実行された行数
+function __ftest_cov_lcov --description 'LCOV 形式のカバレッジを出力する' --argument-names manifest hits_file
+    test -s "$manifest"; or return 0
+
+    set -l hits "$hits_file"
+    test -f "$hits"; or set hits /dev/null
+
+    # manifest の各行に実行回数を付ける（行全体をキーにして突き合わせる。hits が空でも崩れない）
+    set -l rows (awk -v hits_file="$hits" '
+        FILENAME == hits_file { count[$0]++; next }
+        { print $0 "\t" (count[$0] + 0) }
+    ' "$hits" "$manifest")
+
+    for label in (string replace -r ':\d+\t\d+$' '' -- $rows | uniq)
+        set -l pattern '^'(string escape --style=regex -- "$label")':(\d+)\t(\d+)$'
+        set -l lines (string replace -rf -- $pattern '$1,$2' $rows)
+        set -l hit_count (string match -rv -- ',0$' $lines | count)
+
+        echo "TN:"
+        echo "SF:$label"
+        printf 'DA:%s\n' $lines
+        echo "LF:"(count $lines)
+        echo "LH:$hit_count"
+        echo "end_of_record"
+    end
+end
+
 # fish スクリプトかどうか（拡張子 .fish、または shebang に fish を含む）
 function __ftest_cov_is_fish --description 'fish スクリプトか判定する' --argument-names file
     string match -q -- '*.fish' "$file"; and return 0
@@ -172,9 +200,9 @@ function __ftest_cov_is_fish --description 'fish スクリプトか判定する'
 end
 
 # ftest --coverage の本体
-#   使い方: __ftest_cov_run --ftest-file PATH [--abort] [--src PATH]... -- テストファイル（絶対パス）...
+#   使い方: __ftest_cov_run --ftest-file PATH [--abort] [--src PATH]... [--lcov FILE] -- テストファイル（絶対パス）...
 function __ftest_cov_run --description 'コピーを計装してテストを実行し、カバレッジを出力する'
-    argparse 'abort' 'ftest-file=' 'src=+' -- $argv
+    argparse 'abort' 'ftest-file=' 'src=+' 'lcov=' -- $argv
     or return 1
 
     set -l root (path resolve .)
@@ -259,6 +287,17 @@ function __ftest_cov_run --description 'コピーを計装してテストを実�
 
     echo ""
     __ftest_cov_report "$manifest" "$cov_file"
+
+    # LCOV はテストの成否にかかわらず書き出す（失敗した実行でもカバレッジを CI に送れるように）
+    if set -q _flag_lcov
+        if __ftest_cov_lcov "$manifest" "$cov_file" >"$_flag_lcov"
+            echo "LCOV: $_flag_lcov"
+        else
+            echo "ftest: LCOV を書き出せませんでした: $_flag_lcov" >&2
+            test $rc -eq 0; and set rc 1
+        end
+    end
+
     rm -rf "$tmp"
 
     return $rc

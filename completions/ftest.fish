@@ -4,10 +4,11 @@ complete -c ftest -s V -l version -d 'バージョンを表示'
 complete -c ftest -l abort -d '最初の FAIL で中断'
 complete -c ftest -l coverage -d '行カバレッジを計測'
 
-# --cov-src は --coverage と一緒に使うオプションなので、--coverage があるときだけ候補に出す。
+# --cov-src / --cov-lcov は --coverage と一緒に使うオプションなので、--coverage があるときだけ候補に出す。
 # 値はテストターゲットと違い、ファイルもディレクトリも拡張子を問わず補完する
 # （-r: 値が必須、-F: 下の -x に関係なくファイル補完を有効にする）
 complete -c ftest -l cov-src -n '__fish_seen_argument -l coverage' -r -F -d '計測対象のファイルまたはディレクトリ'
+complete -c ftest -l cov-lcov -n '__fish_seen_argument -l coverage' -r -F -d 'LCOV 形式の出力先ファイル'
 
 # 引数: ディレクトリと .fish ファイルだけを補完する
 # -x でデフォルトの全ファイル補完を止め、独自候補を返す
