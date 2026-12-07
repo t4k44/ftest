@@ -8,6 +8,8 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
 
@@ -27,3 +29,35 @@ jobs:
         with:
           files: ./lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
+
+      - name: mutation バッジを更新
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          jq -n --argjson score "$(jq '.summary.score' tests/mutate-results.json)" '{
+            schemaVersion: 1,
+            label: "mutation score",
+            message: (if $score == ($score | floor) then "\($score | floor)%" else "\($score)%" end),
+            color: (if $score >= 90 then "brightgreen" elif $score >= 75 then "yellow" else "red" end)
+          }' > mutation.json
+
+          # badges ブランチを clone（無ければ orphan ブランチとして初期化）
+          git clone --depth 1 --branch badges \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" \
+            "$RUNNER_TEMP/badges" 2>/dev/null || {
+              mkdir -p "$RUNNER_TEMP/badges"
+              cd "$RUNNER_TEMP/badges"
+              git init -b badges
+              git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+            }
+
+          cp "$GITHUB_WORKSPACE/mutation.json" "$RUNNER_TEMP/badges/mutation.json"
+          cd "$RUNNER_TEMP/badges"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add mutation.json
+          git diff --cached --quiet || {
+            git commit -m "mutation バッジを更新"
+            git push origin badges
+          }

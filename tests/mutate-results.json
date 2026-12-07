@@ -1,0 +1,1251 @@
+{
+  "version": 1,
+  "target": "functions/ftest.fish",
+  "tests": "tests",
+  "summary": {
+    "total": 122,
+    "killed": 113,
+    "survived": 0,
+    "unviable": 0,
+    "timeout": 5,
+    "equivalent": 4,
+    "skipped": 0,
+    "score": 100.0
+  },
+  "duration_sec": 186.6,
+  "baseline_sec": 16.96,
+  "timing": {
+    "count": 118,
+    "total_sec": 1150.5,
+    "avg_sec": 9.75,
+    "median_sec": 7.52,
+    "max_sec": 169.64
+  },
+  "slow_tests": [],
+  "mutants": [
+    {
+      "id": "30d32840c1",
+      "line": 2,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l scrname \"ftest\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.592
+    },
+    {
+      "id": "5b9af2fd17",
+      "line": 3,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l scr_ver \"0.2.0\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 9.095
+    },
+    {
+      "id": "6ecca0d811",
+      "line": 5,
+      "col": 13,
+      "op": "test_n_to_z",
+      "original": "argparse -n $scrname 'h/help' 'V/version' 'abort' 'coverage' 'cov-src=+' 'cov-lcov=' -- $argv",
+      "mutated": "argparse -z $scrname 'h/help' 'V/version' 'abort' 'coverage' 'cov-src=+' 'cov-lcov=' -- $argv",
+      "status": "killed",
+      "duration_sec": 0.016
+    },
+    {
+      "id": "50b614c903",
+      "line": 6,
+      "col": 8,
+      "op": "return1_to_return0",
+      "original": "or return 1",
+      "mutated": "or return 0",
+      "status": "killed",
+      "duration_sec": 9.05
+    },
+    {
+      "id": "bb5fe68079",
+      "line": 9,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"Usage: $scrname [-h|--help] [-V|--version] [--abort] [--coverage [--cov-src PATH]... [--cov-lcov FILE]] [target...]\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.549
+    },
+    {
+      "id": "62eb0b0671",
+      "line": 10,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.395
+    },
+    {
+      "id": "1c50467c9d",
+      "line": 11,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"Options:\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.37
+    },
+    {
+      "id": "d9d4e2fa6f",
+      "line": 12,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"  -h, --help     このヘルプを表示します\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.303
+    },
+    {
+      "id": "29f3f0d722",
+      "line": 13,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"  -V, --version  バージョンを表示します\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.391
+    },
+    {
+      "id": "78224c1df3",
+      "line": 14,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"      --abort    最初の FAIL で実行を中断します（終了ステータスは 1）\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.343
+    },
+    {
+      "id": "7007dd71a7",
+      "line": 15,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"      --coverage 行カバレッジを計測して表示します（元のファイルは変更しません）\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.371
+    },
+    {
+      "id": "abcc80cede",
+      "line": 16,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"      --cov-src  計測対象のファイルまたはディレクトリ（複数指定可。デフォルト: functions bin）\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.377
+    },
+    {
+      "id": "c13de6ea9e",
+      "line": 17,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"      --cov-lcov カバレッジを LCOV 形式で FILE に書き出します（--coverage と併用）\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.366
+    },
+    {
+      "id": "8f6c546408",
+      "line": 18,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.398
+    },
+    {
+      "id": "0060bc8e57",
+      "line": 19,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"Arguments:\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.452
+    },
+    {
+      "id": "3989b3a3d9",
+      "line": 20,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"  target         テストディレクトリ（デフォルト: ./tests）または .fish ファイル（複数指定可）\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.448
+    },
+    {
+      "id": "55f3a54beb",
+      "line": 21,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 0",
+      "mutated": "true",
+      "status": "timeout",
+      "duration_sec": 94.425
+    },
+    {
+      "id": "268fe7397c",
+      "line": 21,
+      "col": 9,
+      "op": "return0_to_return1",
+      "original": "return 0",
+      "mutated": "return 1",
+      "status": "killed",
+      "duration_sec": 9.928
+    },
+    {
+      "id": "466a5388fc",
+      "line": 25,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"$scrname: $scr_ver\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.918
+    },
+    {
+      "id": "05cc588a28",
+      "line": 26,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 0",
+      "mutated": "true",
+      "status": "timeout",
+      "duration_sec": 94.425
+    },
+    {
+      "id": "a4f150319a",
+      "line": 26,
+      "col": 9,
+      "op": "return0_to_return1",
+      "original": "return 0",
+      "mutated": "return 1",
+      "status": "killed",
+      "duration_sec": 10.587
+    },
+    {
+      "id": "d2b695305d",
+      "line": 32,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"$scrname: ftest の実行中に同一セッションで ftest を呼ぶことはできません（子プロセスで実行してください）\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 14.994
+    },
+    {
+      "id": "39b4a038d2",
+      "line": 33,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 1",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.816
+    },
+    {
+      "id": "6ee97440dc",
+      "line": 33,
+      "col": 9,
+      "op": "return1_to_return0",
+      "original": "return 1",
+      "mutated": "return 0",
+      "status": "killed",
+      "duration_sec": 10.661
+    },
+    {
+      "id": "fd08117e2d",
+      "line": 37,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l targets $argv",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 1.822
+    },
+    {
+      "id": "9430829eb8",
+      "line": 38,
+      "col": 26,
+      "op": "eq_to_ne",
+      "original": "test (count $targets) -eq 0; and set targets ./tests",
+      "mutated": "test (count $targets) -ne 0; and set targets ./tests",
+      "status": "killed",
+      "duration_sec": 1.826
+    },
+    {
+      "id": "c67143ec4c",
+      "line": 38,
+      "col": 32,
+      "op": "and_cmd_to_or",
+      "original": "test (count $targets) -eq 0; and set targets ./tests",
+      "mutated": "test (count $targets) -eq 0; or set targets ./tests",
+      "status": "killed",
+      "duration_sec": 1.851
+    },
+    {
+      "id": "58056c6af6",
+      "line": 39,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l test_files",
+      "mutated": "true",
+      "status": "equivalent",
+      "duration_sec": 0.0,
+      "note": "set -a は関数内で宣言がなくても関数スコープなので、set -l test_files と同じ"
+    },
+    {
+      "id": "78eb723666",
+      "line": 42,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l resolved (path resolve \"$target\")",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.017
+    },
+    {
+      "id": "2587cab60c",
+      "line": 44,
+      "col": 12,
+      "op": "test_f_to_d",
+      "original": "if test -f \"$resolved\"",
+      "mutated": "if test -d \"$resolved\"",
+      "status": "killed",
+      "duration_sec": 0.02
+    },
+    {
+      "id": "efa24d9059",
+      "line": 46,
+      "col": 17,
+      "op": "test_d_to_f",
+      "original": "else if test -d \"$resolved\"",
+      "mutated": "else if test -f \"$resolved\"",
+      "status": "killed",
+      "duration_sec": 0.017
+    },
+    {
+      "id": "664a8238ad",
+      "line": 47,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l dir_tests \"$resolved\"/test_*.fish",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.017
+    },
+    {
+      "id": "fe64ee5af9",
+      "line": 48,
+      "col": 39,
+      "op": "eq_to_ne",
+      "original": "if test (count $dir_tests) -eq 0",
+      "mutated": "if test (count $dir_tests) -ne 0",
+      "status": "killed",
+      "duration_sec": 0.017
+    },
+    {
+      "id": "b2b345e345",
+      "line": 49,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"No test_*.fish files found in: $resolved\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.658
+    },
+    {
+      "id": "b62b952e0f",
+      "line": 50,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 1",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.622
+    },
+    {
+      "id": "8853bdc098",
+      "line": 50,
+      "col": 17,
+      "op": "return1_to_return0",
+      "original": "return 1",
+      "mutated": "return 0",
+      "status": "killed",
+      "duration_sec": 10.644
+    },
+    {
+      "id": "f695752d42",
+      "line": 54,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"Test target not found: $target\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.256
+    },
+    {
+      "id": "0593314d99",
+      "line": 55,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 1",
+      "mutated": "true",
+      "status": "timeout",
+      "duration_sec": 94.429
+    },
+    {
+      "id": "2851ceef95",
+      "line": 55,
+      "col": 13,
+      "op": "return1_to_return0",
+      "original": "return 1",
+      "mutated": "return 0",
+      "status": "killed",
+      "duration_sec": 4.505
+    },
+    {
+      "id": "d0a035ff3f",
+      "line": 59,
+      "col": 28,
+      "op": "and_cmd_to_or",
+      "original": "if set -q _flag_cov_src; and not set -q _flag_coverage",
+      "mutated": "if set -q _flag_cov_src; or not set -q _flag_coverage",
+      "status": "killed",
+      "duration_sec": 0.019
+    },
+    {
+      "id": "480f318ada",
+      "line": 59,
+      "col": 28,
+      "op": "not_removed_and",
+      "original": "if set -q _flag_cov_src; and not set -q _flag_coverage",
+      "mutated": "if set -q _flag_cov_src; and set -q _flag_coverage",
+      "status": "killed",
+      "duration_sec": 1.618
+    },
+    {
+      "id": "181f3fdb56",
+      "line": 60,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"$scrname: --cov-src は --coverage と一緒に指定してください\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 4.555
+    },
+    {
+      "id": "2287d36650",
+      "line": 61,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 1",
+      "mutated": "true",
+      "status": "timeout",
+      "duration_sec": 94.428
+    },
+    {
+      "id": "40c4f40247",
+      "line": 61,
+      "col": 9,
+      "op": "return1_to_return0",
+      "original": "return 1",
+      "mutated": "return 0",
+      "status": "killed",
+      "duration_sec": 4.43
+    },
+    {
+      "id": "fff8f370f0",
+      "line": 63,
+      "col": 29,
+      "op": "and_cmd_to_or",
+      "original": "if set -q _flag_cov_lcov; and not set -q _flag_coverage",
+      "mutated": "if set -q _flag_cov_lcov; or not set -q _flag_coverage",
+      "status": "killed",
+      "duration_sec": 0.017
+    },
+    {
+      "id": "cc580a8e01",
+      "line": 63,
+      "col": 29,
+      "op": "not_removed_and",
+      "original": "if set -q _flag_cov_lcov; and not set -q _flag_coverage",
+      "mutated": "if set -q _flag_cov_lcov; and set -q _flag_coverage",
+      "status": "killed",
+      "duration_sec": 3.272
+    },
+    {
+      "id": "216871e0c0",
+      "line": 64,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"$scrname: --cov-lcov は --coverage と一緒に指定してください\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 4.389
+    },
+    {
+      "id": "9d2d926618",
+      "line": 65,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return 1",
+      "mutated": "true",
+      "status": "timeout",
+      "duration_sec": 169.636
+    },
+    {
+      "id": "bd7291f1e0",
+      "line": 65,
+      "col": 9,
+      "op": "return1_to_return0",
+      "original": "return 1",
+      "mutated": "return 0",
+      "status": "killed",
+      "duration_sec": 9.137
+    },
+    {
+      "id": "85a3062226",
+      "line": 71,
+      "col": 12,
+      "op": "return1_to_return0",
+      "original": "or return 1",
+      "mutated": "or return 0",
+      "status": "killed",
+      "duration_sec": 5.439
+    },
+    {
+      "id": "a117b406cb",
+      "line": 73,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l cov_args --ftest-file (path resolve (status filename))",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 3.241
+    },
+    {
+      "id": "ad53fde36b",
+      "line": 74,
+      "col": 27,
+      "op": "and_cmd_to_or",
+      "original": "set -q _flag_abort; and set -a cov_args --abort",
+      "mutated": "set -q _flag_abort; or set -a cov_args --abort",
+      "status": "killed",
+      "duration_sec": 3.242
+    },
+    {
+      "id": "68f8021c13",
+      "line": 78,
+      "col": 30,
+      "op": "and_cmd_to_or",
+      "original": "set -q _flag_cov_lcov; and set -a cov_args --lcov (path resolve \"$_flag_cov_lcov\")",
+      "mutated": "set -q _flag_cov_lcov; or set -a cov_args --lcov (path resolve \"$_flag_cov_lcov\")",
+      "status": "killed",
+      "duration_sec": 3.601
+    },
+    {
+      "id": "5fc614b341",
+      "line": 81,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l cov_rc $status",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 3.632
+    },
+    {
+      "id": "ed85f6856d",
+      "line": 83,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "functions -e __ftest_cov_run __ftest_cov_report __ftest_cov_lcov __ftest_cov_rows __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 13.94
+    },
+    {
+      "id": "cdbab5d99f",
+      "line": 84,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return $cov_rc",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 4.225
+    },
+    {
+      "id": "a2ff561a5e",
+      "line": 90,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l managed_funcs setup teardown __ftest_pass __ftest_fail assert_eq assert_status assert_contains assert_empty assert_not_empty",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 9.683
+    },
+    {
+      "id": "38104f1ba3",
+      "line": 92,
+      "col": 27,
+      "op": "and_cmd_to_or",
+      "original": "functions -q $name; and functions -c $name __ftest_saved_$name",
+      "mutated": "functions -q $name; or functions -c $name __ftest_saved_$name",
+      "status": "killed",
+      "duration_sec": 10.304
+    },
+    {
+      "id": "85f9479d8e",
+      "line": 95,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -g __ftest_running 1",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 14.617
+    },
+    {
+      "id": "c51ff611d3",
+      "line": 96,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -g __ftest_pass_count 0",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 7.838
+    },
+    {
+      "id": "4e9a32b38d",
+      "line": 97,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -g __ftest_fail_count 0",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.151
+    },
+    {
+      "id": "0e703b2d2e",
+      "line": 100,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -g __ftest_pass_count (math $__ftest_pass_count + 1)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.15
+    },
+    {
+      "id": "731ddf15f0",
+      "line": 100,
+      "col": 60,
+      "op": "plus1_to_plus2",
+      "original": "set -g __ftest_pass_count (math $__ftest_pass_count + 1)",
+      "mutated": "set -g __ftest_pass_count (math $__ftest_pass_count + 2)",
+      "status": "killed",
+      "duration_sec": 1.834
+    },
+    {
+      "id": "f0ee640b44",
+      "line": 101,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo (set_color green)\"  PASS\"(set_color normal) \" $label\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 9.565
+    },
+    {
+      "id": "d4ebd49d12",
+      "line": 105,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l detail $argv[2..-1]",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 7.989
+    },
+    {
+      "id": "e9e971179b",
+      "line": 106,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -g __ftest_fail_count (math $__ftest_fail_count + 1)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 11.388
+    },
+    {
+      "id": "d9871e254b",
+      "line": 106,
+      "col": 60,
+      "op": "plus1_to_plus2",
+      "original": "set -g __ftest_fail_count (math $__ftest_fail_count + 1)",
+      "mutated": "set -g __ftest_fail_count (math $__ftest_fail_count + 2)",
+      "status": "killed",
+      "duration_sec": 3.277
+    },
+    {
+      "id": "b4194bc1e2",
+      "line": 107,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo (set_color red)\"  FAIL\"(set_color normal) \" $label\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 9.728
+    },
+    {
+      "id": "8376fdad70",
+      "line": 109,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"    $line\" >&2",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 7.971
+    },
+    {
+      "id": "fc28ed9221",
+      "line": 114,
+      "col": 30,
+      "op": "ne_to_eq",
+      "original": "if test (count $argv) -ne 3",
+      "mutated": "if test (count $argv) -eq 3",
+      "status": "killed",
+      "duration_sec": 0.529
+    },
+    {
+      "id": "91216442bb",
+      "line": 118,
+      "col": 28,
+      "op": "str_eq_to_ne",
+      "original": "if test \"$expected\" = \"$actual\"",
+      "mutated": "if test \"$expected\" != \"$actual\"",
+      "status": "killed",
+      "duration_sec": 1.245
+    },
+    {
+      "id": "2bad02f40b",
+      "line": 126,
+      "col": 30,
+      "op": "ne_to_eq",
+      "original": "if test (count $argv) -ne 3",
+      "mutated": "if test (count $argv) -eq 3",
+      "status": "killed",
+      "duration_sec": 0.306
+    },
+    {
+      "id": "bf18e1e73d",
+      "line": 130,
+      "col": 9,
+      "op": "not_removed_if",
+      "original": "if not string match -qr -- '^-?\\d+$' \"$expected_code\"; or not string match -qr -- '^-?\\d+$' \"$actual_code\"",
+      "mutated": "if string match -qr -- '^-?\\d+$' \"$expected_code\"; or not string match -qr -- '^-?\\d+$' \"$actual_code\"",
+      "status": "killed",
+      "duration_sec": 0.149
+    },
+    {
+      "id": "ff86052529",
+      "line": 130,
+      "col": 62,
+      "op": "or_cmd_to_and",
+      "original": "if not string match -qr -- '^-?\\d+$' \"$expected_code\"; or not string match -qr -- '^-?\\d+$' \"$actual_code\"",
+      "mutated": "if not string match -qr -- '^-?\\d+$' \"$expected_code\"; and not string match -qr -- '^-?\\d+$' \"$actual_code\"",
+      "status": "killed",
+      "duration_sec": 7.951
+    },
+    {
+      "id": "a869a5a5dc",
+      "line": 132,
+      "col": 38,
+      "op": "eq_to_ne",
+      "original": "else if test \"$expected_code\" -eq \"$actual_code\"",
+      "mutated": "else if test \"$expected_code\" -ne \"$actual_code\"",
+      "status": "killed",
+      "duration_sec": 0.151
+    },
+    {
+      "id": "f42d2ddd29",
+      "line": 140,
+      "col": 30,
+      "op": "ne_to_eq",
+      "original": "if test (count $argv) -ne 3",
+      "mutated": "if test (count $argv) -eq 3",
+      "status": "killed",
+      "duration_sec": 0.295
+    },
+    {
+      "id": "7e56b097a4",
+      "line": 145,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l pattern (string escape --style=regex -- \"$needle\")",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 7.857
+    },
+    {
+      "id": "0135cefaa3",
+      "line": 154,
+      "col": 30,
+      "op": "ne_to_eq",
+      "original": "if test (count $argv) -ne 2",
+      "mutated": "if test (count $argv) -eq 2",
+      "status": "killed",
+      "duration_sec": 0.905
+    },
+    {
+      "id": "8e1b8d5544",
+      "line": 158,
+      "col": 16,
+      "op": "test_z_to_n",
+      "original": "if test -z \"$actual\"",
+      "mutated": "if test -n \"$actual\"",
+      "status": "killed",
+      "duration_sec": 6.584
+    },
+    {
+      "id": "ad2873251c",
+      "line": 166,
+      "col": 30,
+      "op": "ne_to_eq",
+      "original": "if test (count $argv) -ne 2",
+      "mutated": "if test (count $argv) -eq 2",
+      "status": "killed",
+      "duration_sec": 12.379
+    },
+    {
+      "id": "76ece02a8d",
+      "line": 170,
+      "col": 16,
+      "op": "test_n_to_z",
+      "original": "if test -n \"$actual\"",
+      "mutated": "if test -z \"$actual\"",
+      "status": "killed",
+      "duration_sec": 7.566
+    },
+    {
+      "id": "7e588e23d3",
+      "line": 178,
+      "col": 30,
+      "op": "and_cmd_to_or",
+      "original": "if set -q _flag_abort; and test $__ftest_fail_count -gt 0",
+      "mutated": "if set -q _flag_abort; or test $__ftest_fail_count -gt 0",
+      "status": "killed",
+      "duration_sec": 0.016
+    },
+    {
+      "id": "b4307ba742",
+      "line": 178,
+      "col": 60,
+      "op": "gt_to_lt",
+      "original": "if set -q _flag_abort; and test $__ftest_fail_count -gt 0",
+      "mutated": "if set -q _flag_abort; and test $__ftest_fail_count -lt 0",
+      "status": "killed",
+      "duration_sec": 7.722
+    },
+    {
+      "id": "01e38921e0",
+      "line": 182,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo (set_color blue)(basename $f)\":\"(set_color normal)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 7.685
+    },
+    {
+      "id": "e45b88bdb1",
+      "line": 184,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l syntax_err (fish --no-execute \"$f\" 2>&1 | string collect)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.536
+    },
+    {
+      "id": "a048dfe01c",
+      "line": 185,
+      "col": 31,
+      "op": "ne_to_eq",
+      "original": "if test $pipestatus[1] -ne 0",
+      "mutated": "if test $pipestatus[1] -eq 0",
+      "status": "killed",
+      "duration_sec": 0.02
+    },
+    {
+      "id": "082ca47afd",
+      "line": 191,
+      "col": 30,
+      "op": "and_cmd_to_or",
+      "original": "functions -q teardown; and functions -e teardown",
+      "mutated": "functions -q teardown; or functions -e teardown",
+      "status": "killed",
+      "duration_sec": 8.529
+    },
+    {
+      "id": "cb152ffa81",
+      "line": 195,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l funcs_all_before (functions -a -n)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.87
+    },
+    {
+      "id": "05d26c314c",
+      "line": 196,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l gvars_before (set -gn)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.421
+    },
+    {
+      "id": "2d7419e077",
+      "line": 203,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l funcs_before (functions -n | string match -r '^test_\\S+')",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.307
+    },
+    {
+      "id": "673764bc99",
+      "line": 203,
+      "col": 39,
+      "op": "test_n_to_z",
+      "original": "set -l funcs_before (functions -n | string match -r '^test_\\S+')",
+      "mutated": "set -l funcs_before (functions -z | string match -r '^test_\\S+')",
+      "status": "killed",
+      "duration_sec": 8.371
+    },
+    {
+      "id": "5400adbabf",
+      "line": 206,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "functions -e $fn",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 4.172
+    },
+    {
+      "id": "25741e1706",
+      "line": 210,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l source_status $status",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.783
+    },
+    {
+      "id": "888b7fc1f2",
+      "line": 212,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l file_test_funcs (functions -n | string match -r '^test_\\S+')",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.019
+    },
+    {
+      "id": "cf3e5486de",
+      "line": 212,
+      "col": 42,
+      "op": "test_n_to_z",
+      "original": "set -l file_test_funcs (functions -n | string match -r '^test_\\S+')",
+      "mutated": "set -l file_test_funcs (functions -z | string match -r '^test_\\S+')",
+      "status": "killed",
+      "duration_sec": 0.024
+    },
+    {
+      "id": "dbaaad7b47",
+      "line": 214,
+      "col": 31,
+      "op": "ne_to_eq",
+      "original": "if test $source_status -ne 0",
+      "mutated": "if test $source_status -eq 0",
+      "status": "killed",
+      "duration_sec": 0.022
+    },
+    {
+      "id": "02d9924fe3",
+      "line": 217,
+      "col": 46,
+      "op": "eq_to_ne",
+      "original": "else if test (count $file_test_funcs) -eq 0",
+      "mutated": "else if test (count $file_test_funcs) -ne 0",
+      "status": "killed",
+      "duration_sec": 0.023
+    },
+    {
+      "id": "eaa2fde5e6",
+      "line": 222,
+      "col": 38,
+      "op": "and_cmd_to_or",
+      "original": "if set -q _flag_abort; and test $__ftest_fail_count -gt 0",
+      "mutated": "if set -q _flag_abort; or test $__ftest_fail_count -gt 0",
+      "status": "killed",
+      "duration_sec": 0.048
+    },
+    {
+      "id": "0b163f68f2",
+      "line": 222,
+      "col": 68,
+      "op": "gt_to_lt",
+      "original": "if set -q _flag_abort; and test $__ftest_fail_count -gt 0",
+      "mutated": "if set -q _flag_abort; and test $__ftest_fail_count -lt 0",
+      "status": "killed",
+      "duration_sec": 7.523
+    },
+    {
+      "id": "60d1a41fc4",
+      "line": 226,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l setup_status 0",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.31
+    },
+    {
+      "id": "109c849032",
+      "line": 232,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l fn_status 0",
+      "mutated": "true",
+      "status": "equivalent",
+      "duration_sec": 0.0,
+      "note": "setup 成功時はテスト実行の直後に必ず代入されてから参照され、setup 失敗時はガードで参照されないため、初期化の有無で結果が同じ"
+    },
+    {
+      "id": "77c0053da3",
+      "line": 233,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l asserts_ran 0",
+      "mutated": "true",
+      "status": "equivalent",
+      "duration_sec": 0.0,
+      "note": "setup 成功時はテスト実行の直後に必ず代入されてから参照され、setup 失敗時は参照されないため、初期化の有無で結果が同じ"
+    },
+    {
+      "id": "ba22a36536",
+      "line": 234,
+      "col": 38,
+      "op": "ne_to_eq",
+      "original": "if test $setup_status -ne 0",
+      "mutated": "if test $setup_status -eq 0",
+      "status": "killed",
+      "duration_sec": 0.021
+    },
+    {
+      "id": "301413957f",
+      "line": 238,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l asserts_before (math $__ftest_pass_count + $__ftest_fail_count)",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.851
+    },
+    {
+      "id": "fbe6207e59",
+      "line": 245,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l teardown_status 0",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 0.828
+    },
+    {
+      "id": "1f9bc081e4",
+      "line": 251,
+      "col": 38,
+      "op": "eq_to_ne",
+      "original": "if test $setup_status -eq 0",
+      "mutated": "if test $setup_status -ne 0",
+      "status": "killed",
+      "duration_sec": 0.305
+    },
+    {
+      "id": "9cb3c5ce3b",
+      "line": 252,
+      "col": 39,
+      "op": "ne_to_eq",
+      "original": "if test $fn_status -ne 0",
+      "mutated": "if test $fn_status -eq 0",
+      "status": "killed",
+      "duration_sec": 0.162
+    },
+    {
+      "id": "cf0047ef16",
+      "line": 255,
+      "col": 46,
+      "op": "eq_to_ne",
+      "original": "else if test $asserts_ran -eq 0",
+      "mutated": "else if test $asserts_ran -ne 0",
+      "status": "killed",
+      "duration_sec": 0.19
+    },
+    {
+      "id": "5f0df4a2f0",
+      "line": 259,
+      "col": 41,
+      "op": "ne_to_eq",
+      "original": "if test $teardown_status -ne 0",
+      "mutated": "if test $teardown_status -eq 0",
+      "status": "killed",
+      "duration_sec": 0.167
+    },
+    {
+      "id": "4e5918b431",
+      "line": 267,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "functions -e $fn",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 9.446
+    },
+    {
+      "id": "036fd2351d",
+      "line": 271,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "functions -e __ftest_before_$fn",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.108
+    },
+    {
+      "id": "52ac9f563e",
+      "line": 278,
+      "col": 46,
+      "op": "or_cmd_to_and",
+      "original": "contains -- $fn $funcs_all_before; or functions -e $fn",
+      "mutated": "contains -- $fn $funcs_all_before; and functions -e $fn",
+      "status": "killed",
+      "duration_sec": 1.329
+    },
+    {
+      "id": "27f05e04b9",
+      "line": 281,
+      "col": 41,
+      "op": "or_cmd_to_and",
+      "original": "contains -- $v $gvars_before; or set -eg $v",
+      "mutated": "contains -- $v $gvars_before; and set -eg $v",
+      "status": "killed",
+      "duration_sec": 0.387
+    },
+    {
+      "id": "a6c721b324",
+      "line": 285,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"---\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 8.439
+    },
+    {
+      "id": "64c508027e",
+      "line": 286,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "echo \"Passed: $__ftest_pass_count, Failed: $__ftest_fail_count\"",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 1.904
+    },
+    {
+      "id": "5f63d9f333",
+      "line": 288,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -l rc 0",
+      "mutated": "true",
+      "status": "equivalent",
+      "duration_sec": 0.0,
+      "note": "rc が未定義でも return は直前のステータス(0)を返し、結果が同じ"
+    },
+    {
+      "id": "6a5153ffe1",
+      "line": 289,
+      "col": 29,
+      "op": "gt_to_lt",
+      "original": "test $__ftest_fail_count -gt 0; and set rc 1",
+      "mutated": "test $__ftest_fail_count -lt 0; and set rc 1",
+      "status": "killed",
+      "duration_sec": 3.972
+    },
+    {
+      "id": "28b320a4b7",
+      "line": 289,
+      "col": 35,
+      "op": "and_cmd_to_or",
+      "original": "test $__ftest_fail_count -gt 0; and set rc 1",
+      "mutated": "test $__ftest_fail_count -gt 0; or set rc 1",
+      "status": "killed",
+      "duration_sec": 1.922
+    },
+    {
+      "id": "a5d70bea1c",
+      "line": 293,
+      "col": 27,
+      "op": "and_cmd_to_or",
+      "original": "functions -q $name; and functions -e $name",
+      "mutated": "functions -q $name; or functions -e $name",
+      "status": "killed",
+      "duration_sec": 9.501
+    },
+    {
+      "id": "3d18c1d408",
+      "line": 296,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "functions -e __ftest_saved_$name",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 10.078
+    },
+    {
+      "id": "2cfb7098d8",
+      "line": 299,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "set -e __ftest_running __ftest_pass_count __ftest_fail_count",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 13.767
+    },
+    {
+      "id": "09de8cb78c",
+      "line": 301,
+      "col": 1,
+      "op": "delete_statement",
+      "original": "return $rc",
+      "mutated": "true",
+      "status": "killed",
+      "duration_sec": 3.537
+    }
+  ]
+}

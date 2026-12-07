@@ -3,7 +3,7 @@
 coverage:
   precision: 1 # 小数第1位まで表示
   round: down
-  range: "60...90" # バッジ等の色付け範囲（60%未満=赤、90%以上=緑）
+  range: "60...85" # バッジ等の色付け範囲（60%未満=赤、85%以上=緑）
   status:
     project:
       default:

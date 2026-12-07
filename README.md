@@ -1,7 +1,14 @@
 # `ftest` — Fish Shell Test Runner
 
-[![test](https://github.com/t4k44/ftest/actions/workflows/test.yml/badge.svg)](https://github.com/t4k44/ftest/actions/workflows/test.yml)
+[![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![tests](https://github.com/t4k44/ftest/actions/workflows/test.yml/badge.svg)](https://github.com/t4k44/ftest/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/t4k44/ftest/graph/badge.svg)](https://codecov.io/gh/t4k44/ftest)
+[![mutation](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/t4k44/ftest/badges/mutation.json)](https://github.com/t4k44/mutsh)
+[![fish](https://img.shields.io/badge/fish-4.0+-blue.svg)](https://fishshell.com)
+<!--
+[![mutation](https://img.shields.io/badge/mutation_score-100%25-brightgreen)](https://github.com/t4k44/mutsh)
+[![release](https://img.shields.io/github/v/release/t4k44/ftest)](https://github.com/t4k44/ftest/releases)
+-->
 
 Fish シェルの関数やスクリプトをテストするための、軽量なテストランナーです。`test_*.fish` ファイル内の `test_*` 関数を検出し、`PASS` / `FAIL` と差分・終了ステータスをわかりやすく表示します。
 
