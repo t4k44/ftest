@@ -75,7 +75,4 @@ $RECYCLE.BIN/
 # repomix
 ftest.md
 
-# mutsh result file
-tests/mutate-results.json
-
 mutate.sh

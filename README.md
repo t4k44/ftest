@@ -1,7 +1,13 @@
 # `ftest` — Fish Shell Test Runner
 
-[![test](https://github.com/t4k44/ftest/actions/workflows/test.yml/badge.svg)](https://github.com/t4k44/ftest/actions/workflows/test.yml)
+[![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![tests](https://github.com/t4k44/ftest/actions/workflows/test.yml/badge.svg)](https://github.com/t4k44/ftest/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/t4k44/ftest/graph/badge.svg)](https://codecov.io/gh/t4k44/ftest)
+[![mutation](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/t4k44/ftest/badges/mutation.json)](https://github.com/t4k44/mutsh)
+[![fish](https://img.shields.io/badge/fish-4.0+-blue.svg)](https://fishshell.com)
+<!--
+[![release](https://img.shields.io/github/v/release/t4k44/ftest)](https://github.com/t4k44/ftest/releases)
+-->
 
 Fish シェルの関数やスクリプトをテストするための、軽量なテストランナーです。`test_*.fish` ファイル内の `test_*` 関数を検出し、`PASS` / `FAIL` と差分・終了ステータスをわかりやすく表示します。
 
@@ -180,6 +186,8 @@ end
 * アサーションが 1 件も実行されなかった `test_*` 関数は `FAIL` になります（途中で異常終了した場合の見逃し防止）。アサーションを使わない補助関数に `test_` 接頭辞を付けないでください。
 
 ## ミューテーションテスト（[`mutsh`](https://github.com/t4k44/mutsh)）から使う
+
+ミューテーションテストは、テストが「壊れたコードを見つけられるか」を確かめる手法です。コードに小さな変更(例: `&&` を `||` に、`return 1` を `return 0` に)を入れてもテストが通ってしまう場合、その部分のテストには不備があると判断します。
 
 `bin/ftest` は `functions/ftest.fish` を読み込んで実行するラッパーです。fish 関数をインストールしていない環境や、`subprocess` からの呼び出しでも使えます。
 
