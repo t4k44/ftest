@@ -581,3 +581,8 @@ function test_coverage_rejects_cov_src_outside_cwd
     assert_status 1 $proj_code "ルート外の --cov-src はステータス1"
     assert_contains "カレントディレクトリ配下" "$proj_out" "配下を指定するよう伝える"
 end
+
+function test_instrument_missing_file_fails
+    __ftest_cov_instrument "$tmpdir/no_such.fish" no_such.fish "$tmpdir/manifest" >/dev/null 2>&1
+    assert_status 1 $status "存在しないファイルの計装はステータス1"
+end

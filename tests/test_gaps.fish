@@ -121,7 +121,7 @@ function test_coverage_session_is_left_clean
         source '$ftest_fn'
         cd '$tmpdir/proj'
         ftest --coverage >/dev/null 2>&1
-        for fn in __ftest_cov_run __ftest_cov_report __ftest_cov_lcov __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish
+        for fn in __ftest_cov_run __ftest_cov_report __ftest_cov_lcov __ftest_cov_rows __ftest_cov_instrument __ftest_cov_ranges __ftest_cov_is_fish
             functions -q \$fn; and echo LEAK_\$fn
         end
         echo DONE" 2>&1 | string collect)
@@ -129,4 +129,43 @@ function test_coverage_session_is_left_clean
     assert_contains DONE "$out" "セッションの確認が最後まで走った"
     set -l leaks (string split \n -- "$out" | string match -r '^LEAK_' | string collect)
     assert_empty "$leaks" "--coverage の後片付けでカバレッジ関数が残らない"
+end
+
+function test_helpers_and_globals_do_not_leak
+    printf '%s\n' 'function my_helper' '    echo helper' 'end' 'set -g my_global 42' 'function test_uses_helper' '    assert_eq helper (my_helper) "補助関数が使える"' '    assert_eq 42 "$my_global" "グローバル変数が使える"' 'end' > "$tmpdir/test_a.fish"
+
+    set -l out (command fish -c "
+        source '$ftest_fn'
+        ftest '$tmpdir'
+        functions -q my_helper; and echo LEAK_FN
+        set -q my_global; and echo LEAK_VAR
+        echo DONE" 2>&1 | string collect)
+    assert_contains "Passed: 2, Failed: 0" "$out" "ファイル内では補助関数とグローバル変数が使える"
+    assert_contains DONE "$out" "セッションの確認が最後まで走った"
+    set -l leaked (string match -r 'LEAK_(FN|VAR)' -- "$out" | string collect)
+    assert_empty "$leaked" "補助関数とグローバル変数はセッションに残らない"
+end
+
+function test_helpers_are_not_shared_between_files
+    printf '%s\n' 'function my_helper' '    echo helper' 'end' 'function test_a' '    assert_eq helper (my_helper) "A は補助関数を使える"' 'end' > "$tmpdir/test_a.fish"
+    printf '%s\n' 'function test_b' '    assert_eq helper (my_helper) "B からは見えないはず"' 'end' > "$tmpdir/test_b.fish"
+
+    set -l out (__run "'$tmpdir'")
+    assert_contains "Passed: 1, Failed: 1" "$out" "補助関数は他のファイルから見えない"
+end
+
+function test_nested_ftest_in_same_session_is_rejected
+    mkdir "$tmpdir/a" "$tmpdir/b"
+    printf '%s\n' 'function test_b' '    assert_eq 1 1 "B のテスト"' 'end' > "$tmpdir/b/test_b.fish"
+    printf '%s\n' 'function test_nested' \
+        '    set -l nested_out (ftest '"$tmpdir/b"' 2>&1 | string collect)' \
+        '    set -l nested_code $pipestatus[1]' \
+        '    assert_status 1 $nested_code "入れ子の ftest はステータス1"' \
+        '    assert_contains "同一セッション" "$nested_out" "理由が表示される"' \
+        'end' > "$tmpdir/a/test_a.fish"
+
+    set -l out (command fish -c "source '$ftest_fn'; ftest '$tmpdir/a'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    assert_status 0 $code "外側の実行は正常終了する"
+    assert_contains "Passed: 2, Failed: 0" "$out" "外側のカウンタは壊れていない"
 end

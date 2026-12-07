@@ -245,3 +245,15 @@ function test_run_tests_mixed_valid_and_missing_targets
     assert_eq "" "$matched" "ターゲット検証で早期終了し、有効なファイルも実行されない"
 end
 
+
+function test_assert_rejects_wrong_argument_count
+    set -l ftest_bin (path resolve (status dirname)/../bin/ftest)
+    set -l tmpdir (mktemp -d)
+    printf '%s\n' 'function test_multiline_value' '    assert_eq "a b" (printf "a\nb\n") "複数行の値"' 'end' 'function test_missing_label' '    assert_empty "x"' 'end' > "$tmpdir/test_a.fish"
+    set -l out (command fish -c "'$ftest_bin' '$tmpdir'" 2>&1 | string collect)
+    set -l code $pipestatus[1]
+    assert_status 1 $code "引数の数が違うアサーションがあるとステータス1"
+    assert_contains "Passed: 0, Failed: 2" "$out" "どちらも FAIL になる"
+    assert_contains "引数の数が違います" "$out" "理由が表示される"
+    rm -rf "$tmpdir"
+end

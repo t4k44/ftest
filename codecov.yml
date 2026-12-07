@@ -1,0 +1,22 @@
+# Codecov の設定（リポジトリルートに置く）
+# https://docs.codecov.com/docs/codecov-yaml
+coverage:
+  precision: 1 # 小数第1位まで表示
+  round: down
+  range: "60...90" # バッジ等の色付け範囲（60%未満=赤、90%以上=緑）
+  status:
+    project:
+      default:
+        target: auto # 比較対象（直前のコミット等）に自動で合わせる
+        threshold: 1% # 1%までの低下は許容
+        informational: true # チェックを失敗にしない（情報表示のみ）
+    patch:
+      default:
+        target: auto
+        threshold: 1%
+        informational: true
+
+comment:
+  layout: "reach,diff,flags,files,footer"
+  behavior: default
+  require_changes: false # カバレッジに変化がなくてもコメントする

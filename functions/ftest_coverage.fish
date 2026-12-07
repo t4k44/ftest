@@ -13,6 +13,10 @@
 
 # 行頭に前置するプローブ付きでソースを stdout に出し、計装した行を manifest に追記する
 function __ftest_cov_instrument --description 'fish ソースを計装して stdout に出力する' --argument-names src label manifest
+    if not test -f "$src"; or not test -r "$src"
+        echo "ftest: 計装対象のファイルを読めません: $src" >&2
+        return 1
+    end
     set -l lines (string split \n -- (string collect -N <"$src"))
     if test (count $lines) -gt 0; and test -z "$lines[-1]"
         set -e lines[-1]
@@ -116,19 +120,29 @@ function __ftest_cov_ranges --description '行番号の列を範囲表記にま�
     string join ", " $segs
 end
 
+# manifest の各行に実行回数を付けた「ラベル:行<TAB>実行回数」の列を出す。
+# 突き合わせは awk のハッシュで1回だけ行う（行ごとに hits を走査すると二重ループになるため）
+function __ftest_cov_rows --description '計装行ごとに実行回数を付けた列を出力する' --argument-names manifest hits_file
+    test -s "$manifest"; or return 0
+
+    set -l hits "$hits_file"
+    test -f "$hits"; or set hits /dev/null
+
+    awk -v hits_file="$hits" '
+        FILENAME == hits_file { count[$0]++; next }
+        { print $0 "\t" (count[$0] + 0) }
+    ' "$hits" "$manifest"
+end
+
 # manifest（計装した行）と hits（実行された行）からカバレッジを表示する
 function __ftest_cov_report --description 'カバレッジのレポートを出力する' --argument-names manifest hits_file
-    set -l entries
-    test -s "$manifest"; and set entries (cat -- "$manifest")
-    if test (count $entries) -eq 0
+    set -l rows (__ftest_cov_rows "$manifest" "$hits_file")
+    if test (count $rows) -eq 0
         echo "Coverage: 計装対象の行がありません"
         return 0
     end
 
-    set -l hits
-    test -s "$hits_file"; and set hits (sort -u -- "$hits_file")
-
-    set -l labels (string replace -r ':\d+$' '' -- $entries | uniq)
+    set -l labels (string replace -r ':\d+\t\d+$' '' -- $rows | uniq)
     set -l width 5
     for label in $labels
         set width (math "max($width, "(string length -- "$label")")")
@@ -139,20 +153,12 @@ function __ftest_cov_report --description 'カバレッジのレポートを出�
     set -l all_covered 0
 
     for label in $labels
-        set -l pattern '^'(string escape --style=regex -- "$label")':(\d+)$'
-        set -l numbers (string replace -rf -- $pattern '$1' $entries)
+        set -l pattern '^'(string escape --style=regex -- "$label")':(\d+)\t(\d+)$'
+        set -l lines (string replace -rf -- $pattern '$1,$2' $rows)
+        set -l covered (string match -rv -- ',0$' $lines | count)
+        set -l missing (string replace -rf -- '^(\d+),0$' '$1' $lines)
 
-        set -l covered 0
-        set -l missing
-        for num in $numbers
-            if contains -- "$label:$num" $hits
-                set covered (math $covered + 1)
-            else
-                set -a missing $num
-            end
-        end
-
-        set -l count (count $numbers)
+        set -l count (count $lines)
         set all_total (math $all_total + $count)
         set all_covered (math $all_covered + $covered)
 
@@ -168,16 +174,8 @@ end
 # manifest（計装した行）と hits（実行された行。実行のたびに1行）から LCOV 形式を stdout に出す
 #   DA:<行番号>,<実行回数>  /  LF: 計装した行数  /  LH: 実行された行数
 function __ftest_cov_lcov --description 'LCOV 形式のカバレッジを出力する' --argument-names manifest hits_file
-    test -s "$manifest"; or return 0
-
-    set -l hits "$hits_file"
-    test -f "$hits"; or set hits /dev/null
-
     # manifest の各行に実行回数を付ける（行全体をキーにして突き合わせる。hits が空でも崩れない）
-    set -l rows (awk -v hits_file="$hits" '
-        FILENAME == hits_file { count[$0]++; next }
-        { print $0 "\t" (count[$0] + 0) }
-    ' "$hits" "$manifest")
+    set -l rows (__ftest_cov_rows "$manifest" "$hits_file")
 
     for label in (string replace -r ':\d+\t\d+$' '' -- $rows | uniq)
         set -l pattern '^'(string escape --style=regex -- "$label")':(\d+)\t(\d+)$'
@@ -310,6 +308,11 @@ function __ftest_cov_run --description 'コピーを計装してテストを実�
         set -l rel (string replace -r -- $root_re '' "$f")
         rm -f "$work/$rel"
         __ftest_cov_instrument "$f" "$rel" "$manifest" >"$work/$rel"
+        if test $status -ne 0
+            echo "ftest: 計装に失敗しました: $rel" >&2
+            rm -rf "$tmp"
+            return 1
+        end
         test -x "$f"; and chmod +x "$work/$rel"
     end
 

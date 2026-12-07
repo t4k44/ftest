@@ -19,5 +19,11 @@ jobs:
           jq --version
           rg --version
 
-      - name: test
-        run: fish bin/ftest --coverage tests/
+      - name: test with coverage
+        run: fish bin/ftest --coverage --cov-lcov lcov.info tests/
+
+      - uses: codecov/codecov-action@v5
+        if: always()
+        with:
+          files: ./lcov.info
+          token: ${{ secrets.CODECOV_TOKEN }}

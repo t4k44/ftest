@@ -1,6 +1,7 @@
 # `ftest` — Fish Shell Test Runner
 
 [![test](https://github.com/t4k44/ftest/actions/workflows/test.yml/badge.svg)](https://github.com/t4k44/ftest/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/t4k44/ftest/graph/badge.svg)](https://codecov.io/gh/t4k44/ftest)
 
 Fish シェルの関数やスクリプトをテストするための、軽量なテストランナーです。`test_*.fish` ファイル内の `test_*` 関数を検出し、`PASS` / `FAIL` と差分・終了ステータスをわかりやすく表示します。
 
@@ -9,7 +10,8 @@ Fish シェルの関数やスクリプトをテストするための、軽量な
 * **柔軟なターゲット指定:** 単一の `.fish` ファイル、ディレクトリ（配下の `test_*.fish`）、またはそれらを複数組み合わせた指定に対応（引数省略時は `./tests`）。
 * **ライフサイクルフック:** テスト関数ごとの `setup` / `teardown` に対応し、テストごとの環境構築や一時ファイルの後片付けを分離可能。
 * **豊富なアサーション:** `assert_eq`、`assert_status`、`assert_contains`、`assert_empty`、`assert_not_empty` を組み込みで提供。
-* **セッションのクリーンアップ:** テストの成功・失敗にかかわらず、実行後にテスト用関数やアサーション関数を `functions -e` で片付け、現在のシェルセッションを汚さない設計。実行前から存在した `test_*` 関数は削除しません。
+* **セッションのクリーンアップ:** テストの成功・失敗にかかわらず、実行後にテスト用関数やアサーション関数を `functions -e` で片付け、現在のシェルセッションを汚さない設計。実行前から存在した `test_*` 関数は削除しません。テストファイルが定義した補助関数や `set -g` 変数もファイルごとに片付けるため、ファイル同士は互いの定義を共有しません。
+* **入れ子実行の防止:** `ftest` の実行中に同一セッションで `ftest` を呼ぶとエラーになります（入れ子にしたい場合は `bin/ftest` や `fish -c` で子プロセスとして実行してください）。
 * **行カバレッジ計測:** `--coverage` で、テストが実行したソースの行を計測し、ファイルごとの割合と未実行の行番号を表示。元のファイルは変更せず、作業用コピーを計装して実行します。`--cov-lcov` で LCOV 形式にも書き出せ、Codecov などに送れます。
 * **タブ補完:** オプション（`-h`/`--help`、`-V`/`--version`、`--abort`、`--coverage`、`--cov-src`、`--cov-lcov`）に加え、テストターゲットとしてディレクトリと `.fish` ファイルのみを補完。`--cov-src`  と `--cov-lcov` の値には任意のファイル・ディレクトリが補完候補になります（`--coverage` があるときだけ候補に出ます）。
 
@@ -120,7 +122,7 @@ LH:2
 GitHub Actions から Codecov に送る例です。
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v5
 
 - name: install dependencies
   run: sudo apt-get update && sudo apt-get install -y fish jq ripgrep
@@ -199,6 +201,8 @@ bin/ftest --abort tests/    # 最初の FAIL で中断（mutant ごとの実行�
 | `assert_contains` | `needle haystack label` | `haystack` に部分文字列 `needle` が含まれるか検証します（`*` `?` はリテラル扱い） |
 | `assert_empty` | `actual label` | 値が空文字であるか検証します |
 | `assert_not_empty` | `actual label` | 値が空文字でないか検証します |
+
+引数の数が合わない場合は FAIL になります。複数行の出力を値として渡すときは、`string collect` で1要素にしてください（例: `assert_eq 期待値 (some_command | string collect) ラベル`）。
 
 ## 外部コマンドのモック（`PATH` 利用）
 
