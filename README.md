@@ -35,9 +35,10 @@ fisher install /path/to/ftest   # ローカルディレクトリからインス�
 ```fish
 git clone https://github.com/t4k44/ftest.git
 cd ftest
-cp functions/ftest.fish ~/.config/fish/functions/
-cp functions/ftest_coverage.fish ~/.config/fish/functions/
-cp completions/ftest.fish ~/.config/fish/completions/
+mkdir -p ~/.config/fish/{completions,functions}
+install -m 644 functions/ftest.fish          ~/.config/fish/functions/
+install -m 644 functions/ftest_coverage.fish ~/.config/fish/functions/
+install -m 644 completions/ftest.fish        ~/.config/fish/completions/
 ```
 
 ## 使い方
